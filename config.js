@@ -16,4 +16,11 @@
      appId: "1:1234567890:web:abc123"
    };
 */
-window.NB_FIREBASE = null;
+window.NB_FIREBASE = {
+  apiKey: "AIzaSyCvBTtGhVBYG2yafInCsNbpMEWbbXUGf4A",
+  authDomain: "nubeltia.firebaseapp.com",
+  projectId: "nubeltia",
+  storageBucket: "nubeltia.firebasestorage.app",
+  messagingSenderId: "853167924383",
+  appId: "1:853167924383:web:0e775412cf796d4dbcaeaa"
+};
