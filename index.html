@@ -95,6 +95,7 @@ p{margin:0}
 .tpill{display:inline-flex;align-items:center;gap:5px;background:var(--hero);color:var(--hero-fg);border-radius:99px;padding:5px 10px;font:700 12.5px var(--f-body);font-variant-numeric:tabular-nums;border:0}
 .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .screen{padding:4px 16px 32px;display:flex;flex-direction:column;gap:20px}
+.empty-cta{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 0}.empty-cta p{margin:0}.card.empty-cta{padding:16px}
 .tabbar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--surface);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600}
 .tab .tp{width:48px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background .2s}
@@ -1436,6 +1437,7 @@ if (!S.med) S.med = {log:{}, n:0, sound:'lluvia', voice:true, bell:false, dur:{}
 normS();
 function rollover() {
   if (S.day === todayKey()) return;
+  if (SESS && S.day) { S.hist = S.hist || {}; S.hist[S.day] = todayHist(); const hk = Object.keys(S.hist).sort(); while (hk.length > 70) delete S.hist[hk.shift()]; }
   S.week.push(S.check ? {mood:S.check.mood, stress:S.check.stress, sleep:S.check.sleep} : null);
   S.week = S.week.slice(-6);
   S.habits.forEach(h => { h.state = null; h.reason = null; });
@@ -1631,6 +1633,34 @@ function newHabitSheet() {
     <p class="err" id="nh-err"></p>
     <button class="btn full" data-act="save-habit">Crear hábito</button>`);
 }
+function newGoalSheet() {
+  openSheet(`<h3 class="h2">${tL('Nueva meta', 'New goal')}</h3>
+    <div class="field"><label for="ng-name">${tL('¿Qué quieres lograr?', 'What do you want to achieve?')}</label><input id="ng-name" maxlength="60" placeholder="${tL('Ej.: Bajar 5 kg', 'E.g.: Lose 5 kg')}"></div>
+    <div class="form-grid">
+      <div class="field"><label for="ng-target">${tL('Meta (número)', 'Target (number)')}</label><input id="ng-target" type="number" inputmode="decimal" min="0.1" step="any" placeholder="5"></div>
+      <div class="field"><label for="ng-unit">${tL('Unidad', 'Unit')}</label><input id="ng-unit" maxlength="14" placeholder="${tL('kg, km, días, libros…', 'kg, km, days, books…')}"></div>
+      <div class="field"><label for="ng-step">${tL('Cada + suma', 'Each + adds')}</label><input id="ng-step" type="number" inputmode="decimal" min="0.1" step="any" value="1"></div>
+      <div class="field"><label for="ng-due">${tL('Fecha límite (opcional)', 'Deadline (optional)')}</label><input id="ng-due" type="date"></div>
+      <div class="field full"><label for="ng-cat">${tL('Área', 'Area')}</label><select id="ng-cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('')}</select></div>
+    </div>
+    <p class="err" id="ng-err"></p>
+    <button class="btn full" data-act="save-goal">${tL('Crear meta', 'Create goal')}</button>`);
+}
+function saveGoal() {
+  const name = $('#ng-name').value.trim(), target = +$('#ng-target').value, unit = $('#ng-unit').value.trim(), step = +$('#ng-step').value || 1, due = $('#ng-due').value, cat = $('#ng-cat').value;
+  const er = $('#ng-err');
+  if (!name) { er.textContent = tL('Escribe qué quieres lograr.', 'Write what you want to achieve.'); $('#ng-name').focus(); return; }
+  if (!(target > 0)) { er.textContent = tL('Pon un número mayor que cero en la meta.', 'Enter a number above zero for the target.'); $('#ng-target').focus(); return; }
+  let dueTxt = '';
+  if (due) { const [y, m, d] = due.split('-').map(Number); dueTxt = new Date(y, m - 1, d).toLocaleDateString(S.lang === 'en' ? 'en-US' : 'es-MX', {day:'numeric', month:'long'}); }
+  S.goals.push({id:'g' + Date.now(), name, cur:0, target, unit, step:Math.min(step, target), due:dueTxt, cat:CATS[cat] ? cat : 'salud'});
+  save(); closeSheet(); rerender(); toast(tL('Meta creada. ¡Vamos por ella!', 'Goal created. Let’s go get it!'));
+}
+function goalSheet(id) {
+  const g = S.goals.find(x => x.id === id); if (!g) return;
+  openSheet(`<h3 class="h2">${esc(g.name)}</h3><p class="muted">${g.step < 1 ? n1(g.cur) : g.cur} / ${g.target} ${esc(g.unit)}</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px"><button class="link" data-act="sheet-close">${tL('Cancelar', 'Cancel')}</button><button class="link danger" data-act="goal-delete" data-id="${id}">${tL('Eliminar meta', 'Delete goal')}</button></div>`);
+}
 function saveHabit() {
   const name = $('#nh-name').value.trim(), time = $('#nh-time').value || '18:00', cat = $('#nh-cat').value;
   if (!name) { $('#nh-err').textContent = 'Escribe el nombre del hábito.'; $('#nh-name').focus(); return; }
@@ -1739,7 +1769,7 @@ function renderInicio() {
   <div class="card today">
     ${ring(pct, 78, 'var(--brand)', `${done}/${total}`, 'hábitos')}
     <div class="today-info">
-      <p class="today-title">${pct === 1 ? 'Día completo. ¡Bien hecho!' : `Te faltan ${total - done} hábitos`}</p>
+      <p class="today-title">${!total ? tL('Crea tu primer hábito para empezar', 'Create your first habit to start') : pct === 1 ? 'Día completo. ¡Bien hecho!' : `Te faltan ${total - done} hábitos`}</p>
       <div class="lv-row"><span>Nivel ${level()}</span><span class="muted">${into}/100 XP</span></div>
       <div class="bar gold"><i style="width:${into}%"></i></div>
       <span class="streak small">${ic('flame', 14)} Racha de ${S.streak} días</span>
@@ -1754,7 +1784,7 @@ function renderInicio() {
   <section>
     <div class="sec-head"><h2 class="h2">Hábitos de hoy</h2><button class="link" data-act="new-habit">${ic('plus', 16)} Nuevo hábito</button></div>
     <p class="hint">${ic('chevron', 13)} Toca el círculo o desliza a la derecha para cumplir. A la izquierda si no pudiste.</p>
-    <div class="list">${S.habits.length ? S.habits.map(habitRow).join('') : '<p class="muted" style="padding:14px 0">Aún no tienes hábitos. Crea el primero.</p>'}</div>
+    <div class="list">${S.habits.length ? S.habits.map(habitRow).join('') : `<div class="empty-cta" id="habit-empty"><p class="muted">${tL('Aún no tienes hábitos. Empieza con algo pequeño que quieras hacer cada día.', 'No habits yet. Start with something small you want to do every day.')}</p><button class="btn small" data-act="new-habit">${ic('plus', 16)} ${tL('Crear mi primer hábito', 'Create my first habit')}</button></div>`}</div>
   </section>
   <section>
     <div class="sec-head"><h2 class="h2">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
@@ -1770,10 +1800,12 @@ function renderInicio() {
     </div>
   </section>
   <section>
-    <div class="sec-head"><h2 class="h2">Metas</h2><span class="muted small">Toca + para registrar avance</span></div>
+    <div class="sec-head"><h2 class="h2">Metas</h2><button class="link" data-act="new-goal">${ic('plus', 16)} ${tL('Nueva meta', 'New goal')}</button></div>
+    ${S.goals.length ? `<p class="hint">${tL('Toca + para registrar tu avance.', 'Tap + to log your progress.')}</p>` : `<div class="empty-cta" id="goal-empty"><p class="muted">${tL('Aún no tienes metas. Ponte una: bajar de peso, correr 5 km, leer un libro al mes…', 'No goals yet. Set one: lose weight, run 5 km, read a book a month…')}</p><button class="btn small ghost" data-act="new-goal">${ic('plus', 16)} ${tL('Crear una meta', 'Create a goal')}</button></div>`}
     ${S.goals.map(g => `<div class="goal" style="--cat:${CATS[g.cat].color}">
       <div class="goal-body"><div class="goal-top"><p>${esc(g.name)}</p><span>${g.step < 1 ? n1(g.cur) : g.cur} / ${g.target} ${g.unit}</span></div>
-      <div class="bar"><i style="width:${Math.min(100, g.cur / g.target * 100)}%"></i></div><p class="muted small">${g.cur >= g.target ? 'Cumplida' : 'Para ' + esc(g.due)}</p></div>
+      <div class="bar"><i style="width:${Math.min(100, g.cur / g.target * 100)}%"></i></div><p class="muted small">${g.cur >= g.target ? 'Cumplida' : g.due ? 'Para ' + esc(g.due) : tL('Sin fecha límite', 'No deadline')}</p></div>
+      <button class="more" data-act="goal-more" data-id="${g.id}" aria-label="${tL('Opciones de', 'Options for')} ${esc(g.name)}">${ic('dots', 18)}</button>
       <button class="plus" data-act="goal-plus" data-id="${g.id}" aria-label="Sumar avance a ${esc(g.name)}" ${g.cur >= g.target ? 'disabled' : ''}>${ic(g.cur >= g.target ? 'check' : 'plus', 18)}</button></div>`).join('')}
   </section>`;
 }
@@ -1808,6 +1840,7 @@ function habitRow(h) {
 let nextOff = 0; const seenTab = {};
 function nextSteps() {
   const L = [], m = toMin(nowHM());
+  if (!S.habits.length) L.push({ic:'plus', t:tL('Crea tu primer hábito', 'Create your first habit'), d:tL('Algo pequeño que quieras hacer cada día. Yo te lo recuerdo y te celebro.', 'Something small you want to do every day. I’ll remind you and cheer you on.'), b:tL('Crear hábito', 'Create habit'), act:'new-habit'});
   if (!S.check) L.push({ic:'heart', t:'¿Cómo te sientes hoy?', d:'Haz tu registro mental. Toma un minuto.', b:'Hacer registro', act:'qa-checkin'});
   const pend = S.habits.filter(h => !h.state).sort((a, b) => toMin(a.time) - toMin(b.time));
   const nh = pend.find(h => toMin(h.time) <= m + 60) || pend[0];
@@ -1874,7 +1907,7 @@ const TOUR = [
   {tab:'inicio', sel:'#next', t:'Tu siguiente paso', d:'Aquí te digo qué conviene hacer ahora. Un toque y listo. Si no te late, pide otra idea.'},
   {tab:'inicio', sel:'.quests', t:'Misiones y cofres', d:'Cada día tienes 3 misiones. Reclama su premio y, al completar las tres, ganas un cofre sorpresa.'},
   {tab:'inicio', sel:'.asst-card', t:'Tu asistente personal', d:'Pídeme que planee tu día, organice tus pendientes o te dé el resumen de tu semana y de tu mes.'},
-  {tab:'inicio', sel:'.habit', t:'Tus hábitos', d:'Toca el círculo para cumplirlo, o desliza a la derecha. Desliza a la izquierda si hoy no pudiste.'},
+  {tab:'inicio', sel:'.habit, #habit-empty', t:'Tus hábitos', d:'Crea los tuyos con “Nuevo hábito”. Luego toca el círculo para cumplirlo, o desliza a la derecha; a la izquierda si hoy no pudiste.'},
   {tab:'inicio', sel:'#fab', t:'Agrega en un toque', d:'Con el botón + registras agua, tareas, hábitos, un pomodoro y más, desde cualquier pantalla.'},
   {sel:'.tab[data-tab="mental"]', t:'Mental', d:'Registra cómo te sientes, mira tus señales de burnout y habla conmigo cuando lo necesites.'},
   {sel:'.tab[data-tab="nutricion"]', t:'Nutrición', d:'Tus calorías, tu plan de comidas y el agua del día.'},
@@ -2263,7 +2296,7 @@ function toChat(text) {
 /* ---------- render: nutrición ---------- */
 function calc() {
   const p = S.profile, w = +p.peso, h = +p.estatura, a = +p.edad, cin = +p.cintura;
-  if (!(w > 20 && h > 100 && a > 10)) return null;
+  if (!(w > 20 && h > 100 && a > 10) || !p.sexo || !(+p.actividad > 0)) return null;
   const bmi = w / ((h / 100) ** 2), bmr = 10*w + 6.25*h - 5*a + (p.sexo === 'hombre' ? 5 : -161), tdee = bmr * +p.actividad;
   let target = p.objetivo === 'bajar' ? tdee * .85 : p.objetivo === 'ganar' ? tdee * 1.1 : tdee;
   const floor = p.sexo === 'hombre' ? 1500 : 1200, floored = target < floor; target = Math.max(target, floor);
@@ -2272,10 +2305,11 @@ function calc() {
 }
 function nutriCalc() {
   const r = calc();
-  if (!r) return '<p class="err">Revisa tus datos: edad, peso y estatura deben ser válidos.</p>';
+  if (!r) { const p = S.profile, miss = !p.sexo || !p.edad || !p.peso || !p.estatura || !p.actividad;
+    return miss ? `<div class="card empty-cta"><p class="muted">${tL('Llena tus datos de arriba (sexo, edad, peso, estatura y actividad) y aquí verás tu IMC, tus calorías del día y tus macros.', 'Fill in your details above (sex, age, weight, height and activity) and you’ll see your BMI, daily calories and macros here.')}</p></div>` : '<p class="err">Revisa tus datos: edad, peso y estatura deben ser válidos.</p>'; }
   const bmiC = r.bmi < 18.5 ? ['Bajo peso','warn'] : r.bmi < 25 ? ['Normal','ok'] : r.bmi < 30 ? ['Sobrepeso','warn'] : ['Obesidad','bad'];
   const wC = r.whtr == null ? null : r.whtr < .5 ? ['Saludable','ok'] : r.whtr < .6 ? ['Riesgo aumentado','warn'] : ['Riesgo alto','bad'];
-  const goal = {bajar:'Déficit de 15% para bajar grasa', mantener:'Para mantener tu peso', ganar:'Superávit de 10% para ganar músculo'}[S.profile.objetivo];
+  const goal = {bajar:'Déficit de 15% para bajar grasa', mantener:'Para mantener tu peso', ganar:'Superávit de 10% para ganar músculo'}[S.profile.objetivo || 'mantener'];
   const pk = r.prot*4, ck = r.carb*4, gk = r.fat*9, all = pk + ck + gk;
   return `<div class="stats">
     <div class="stat"><span class="k">Índice de masa corporal</span><span class="v">${n1(r.bmi)}</span><span class="pill ${bmiC[1]}">${bmiC[0]}</span><p>Referencia general. No distingue músculo de grasa.</p></div>
@@ -2314,11 +2348,11 @@ function renderNutri() {
   ${scanCard()}
   <section class="card"><div class="sec-head"><h2 class="h2">Tus datos</h2><span class="muted small">Se recalcula al instante</span></div>
     <div class="form-grid">
-      <div class="field"><label for="np-sexo">Sexo</label><select id="np-sexo" data-np="sexo">${opt('mujer', 'Mujer', p.sexo)}${opt('hombre', 'Hombre', p.sexo)}</select></div>
+      <div class="field"><label for="np-sexo">Sexo</label><select id="np-sexo" data-np="sexo">${p.sexo ? '' : opt('', tL('Elige…', 'Choose…'), '')}${opt('mujer', 'Mujer', p.sexo)}${opt('hombre', 'Hombre', p.sexo)}</select></div>
       ${num('edad', 'Edad', 'min="14" max="99"')}${num('peso', 'Peso (kg)', 'min="30" max="250" step="0.1"')}${num('estatura', 'Estatura (cm)', 'min="120" max="220"')}
       ${num('cintura', 'Cintura (cm)', 'min="40" max="200"')}
-      <div class="field"><label for="np-objetivo">Objetivo</label><select id="np-objetivo" data-np="objetivo">${opt('bajar', 'Bajar grasa', p.objetivo)}${opt('mantener', 'Mantener', p.objetivo)}${opt('ganar', 'Ganar músculo', p.objetivo)}</select></div>
-      <div class="field full"><label for="np-actividad">Actividad diaria</label><select id="np-actividad" data-np="actividad">${opt('1.2', 'Sedentaria: casi todo el día sentado', p.actividad)}${opt('1.375', 'Ligera: ejercicio 1 a 3 días por semana', p.actividad)}${opt('1.55', 'Moderada: ejercicio 3 a 5 días', p.actividad)}${opt('1.725', 'Alta: ejercicio 6 o 7 días', p.actividad)}</select></div>
+      <div class="field"><label for="np-objetivo">Objetivo</label><select id="np-objetivo" data-np="objetivo">${p.objetivo ? '' : opt('', tL('Elige…', 'Choose…'), '')}${opt('bajar', 'Bajar grasa', p.objetivo)}${opt('mantener', 'Mantener', p.objetivo)}${opt('ganar', 'Ganar músculo', p.objetivo)}</select></div>
+      <div class="field full"><label for="np-actividad">Actividad diaria</label><select id="np-actividad" data-np="actividad">${p.actividad ? '' : opt('', tL('Elige…', 'Choose…'), '')}${opt('1.2', 'Sedentaria: casi todo el día sentado', p.actividad)}${opt('1.375', 'Ligera: ejercicio 1 a 3 días por semana', p.actividad)}${opt('1.55', 'Moderada: ejercicio 3 a 5 días', p.actividad)}${opt('1.725', 'Alta: ejercicio 6 o 7 días', p.actividad)}</select></div>
     </div></section>
   <div id="nutri-calc">${nutriCalc()}</div>
   ${eatenBlock()}
@@ -2426,7 +2460,7 @@ function renderPerfil() {
   </section>
   <section class="card"><h2 class="h2">Privacidad</h2><p class="muted small" style="margin:4px 0 12px">Tus datos de salud son tuyos. No se venden ni se usan para publicidad.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" data-act="export">Descargar mis datos</button>${SESS ? `<button class="btn small ghost" data-act="restart">${ic('reset', 15)} ${tL('Empezar de cero', 'Start from zero')}</button>` : ''}<button class="btn small ghost" data-act="delete" style="color:var(--danger)">Borrar mi cuenta</button></div>
-    ${SESS ? `<div class="confirm" id="restart-confirm" hidden><p>${tL('Tu progreso vuelve a cero: monedas, nivel, rachas, logros, tareas e historial. Tu cuenta y tu forma de entrar se quedan igual.', 'Your progress goes back to zero: coins, level, streaks, badges, tasks and history. Your account and how you sign in stay the same.')}</p><div class="btns"><button class="btn small danger" data-act="restart-yes">${tL('Sí, empezar de cero', 'Yes, start over')}</button><button class="btn small ghost" data-act="restart-no">${tL('Cancelar', 'Cancel')}</button></div></div>` : ''}
+    ${SESS ? `<div class="confirm" id="restart-confirm" hidden><p>${tL('Todo vuelve a cero: monedas, nivel, rachas, logros, hábitos, metas, tareas, tus datos de nutrición e historial. Tu cuenta y tu forma de entrar se quedan igual.', 'Everything goes back to zero: coins, level, streaks, badges, habits, goals, tasks, your nutrition data and history. Your account and how you sign in stay the same.')}</p><div class="btns"><button class="btn small danger" data-act="restart-yes">${tL('Sí, empezar de cero', 'Yes, start over')}</button><button class="btn small ghost" data-act="restart-no">${tL('Cancelar', 'Cancel')}</button></div></div>` : ''}
     <div class="confirm" id="del-confirm" hidden><p>${SESS ? tL('Esto borra tu cuenta y todos tus datos para siempre. No se puede deshacer.', 'This deletes your account and all your data forever. It can’t be undone.') : 'En la app real esto borra tu cuenta y todos tus datos para siempre. En el prototipo vuelves a los datos de ejemplo.'}</p><div class="btns"><button class="btn small danger" data-act="delete-yes">Sí, borrar</button><button class="btn small ghost" data-act="delete-no">Cancelar</button></div></div>
   </section>
   <section class="card"><h2 class="h2">Ayuda</h2><p class="muted small" style="margin:4px 0 12px">¿Quieres ver otra vez cómo funciona la app?</p><button class="btn small ghost" data-act="tour">${ic('sparkle', 16)} Ver el recorrido</button></section>
@@ -2535,6 +2569,10 @@ const A = {
   'habit-miss': t => missHabit(t.dataset.id, t.dataset.reason),
   'habit-delete': t => { S.habits = S.habits.filter(h => h.id !== t.dataset.id); save(); closeSheet(); rerender(); toast('Hábito eliminado.'); },
   'new-habit': () => newHabitSheet(),
+  'new-goal': () => newGoalSheet(),
+  'save-goal': () => saveGoal(),
+  'goal-more': t => goalSheet(t.dataset.id),
+  'goal-delete': t => { S.goals = S.goals.filter(x => x.id !== t.dataset.id); save(); closeSheet(); rerender(); toast(tL('Meta eliminada.', 'Goal deleted.')); },
   'save-habit': () => saveHabit(),
   'sheet-close': () => closeSheet(),
   'goal-plus': t => {
@@ -2659,7 +2697,7 @@ const A = {
   'restart-no': () => { const c = $('#restart-confirm'); if (c) c.hidden = true; },
   'restart-yes': () => {
     if (!SESS) return;
-    const keep = {lang:S.lang, settings:S.settings, profile:S.profile};
+    const keep = {lang:S.lang, settings:S.settings};
     S = freshState(S.name || SESS.name || nameFromEmail(SESS.email)); Object.assign(S, keep); normS();
     save(); draft = null; editing = false; restEnd = 0; current = ''; go('inicio'); renderTop(); SFX.undo();
     toast(tL('Listo: empezaste de cero. ¡A ganar tus primeras monedas!', 'Done: you’re starting from zero. Go earn your first coins!'));
@@ -2796,7 +2834,7 @@ const EN = {
 // tour
 '¡Hola! Soy Nubi':'Hi! I’m Nubi','Te enseño Nubeltia en 30 segundos. Cada cosa que logres la celebramos juntos.':'Let me show you Nubeltia in 30 seconds. We’ll celebrate everything you achieve together.',
 'Aquí te digo qué conviene hacer ahora. Un toque y listo. Si no te late, pide otra idea.':'Here I tell you what’s best to do right now. One tap and done. Not feeling it? Ask for another idea.',
-'Tus hábitos':'Your habits','Toca el círculo para cumplirlo, o desliza a la derecha. Desliza a la izquierda si hoy no pudiste.':'Tap the circle to complete it, or swipe right. Swipe left if you couldn’t today.',
+'Crea los tuyos con “Nuevo hábito”. Luego toca el círculo para cumplirlo, o desliza a la derecha; a la izquierda si hoy no pudiste.':'Create your own with “New habit”. Then tap the circle to complete it, or swipe right; swipe left if you couldn’t today.','Tus hábitos':'Your habits','Toca el círculo para cumplirlo, o desliza a la derecha. Desliza a la izquierda si hoy no pudiste.':'Tap the circle to complete it, or swipe right. Swipe left if you couldn’t today.',
 'Agrega en un toque':'Add in one tap','Con el botón + registras agua, tareas, hábitos, un pomodoro y más, desde cualquier pantalla.':'With the + button you log water, tasks, habits, a pomodoro and more, from any screen.',
 'Registra cómo te sientes, mira tus señales de burnout y habla conmigo cuando lo necesites.':'Log how you feel, see your burnout signals and talk with me whenever you need.',
 'Tus calorías, tu plan de comidas y el agua del día.':'Your calories, your meal plan and today’s water.','Pasos, caminatas y tu rutina con descansos.':'Steps, walks and your workout with rest timers.',
@@ -3855,6 +3893,7 @@ function asstCard() {
 /* ---------- history (sample for past days) for week and month views ---------- */
 const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 function dayHist(key) {
+  if (SESS) return (S.hist && S.hist[key]) || null;
   let h = 1779033703 ^ key.length; for (const ch of key) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
   const r = n => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296 * n; };
   const of = S.habits.length || 7;
@@ -4301,7 +4340,7 @@ function devRow(d) {
 }
 function devicesCard() {
   const on = devOn(), list = on.length ? on : ['hrband', 'muse', 'apple', 'health', 'gfit', 'fitbit'].map(id => DEVICES.find(d => d.id === id));
-  const bio = [['sleep', 'Sueño', 'Sleep', '7 h 12 min'], ['sleep', 'Profundo', 'Deep', '1 h 05 min'], ['sleep', 'REM', 'REM', '1 h 34 min'], ['hr', 'FC en reposo', 'Resting HR', '58 lpm'], ['hrv', 'VFC', 'HRV', '46 ms'], ['steps', tL('Pasos hoy', 'Steps today'), '', nf(S.steps)], ['weight', 'Peso', 'Weight', `${S.profile.peso} kg`], ['stress', 'Estrés', 'Stress', tL('Bajo', 'Low')]].filter(x => devSim(x[0]));
+  const bio = [['sleep', 'Sueño', 'Sleep', '7 h 12 min'], ['sleep', 'Profundo', 'Deep', '1 h 05 min'], ['sleep', 'REM', 'REM', '1 h 34 min'], ['hr', 'FC en reposo', 'Resting HR', '58 lpm'], ['hrv', 'VFC', 'HRV', '46 ms'], ['steps', tL('Pasos hoy', 'Steps today'), '', nf(S.steps)], ['weight', 'Peso', 'Weight', S.profile.peso ? `${S.profile.peso} kg` : '—'], ['stress', 'Estrés', 'Stress', tL('Bajo', 'Low')]].filter(x => devSim(x[0]));
   const D = S.hrDay && S.hrDay.day === todayKey() && S.hrDay.n ? S.hrDay : null;
   return `<section class="card" id="devices"><div class="sec-head"><h2 class="h2">${tL('Dispositivos y apps', 'Devices and apps')}</h2><span class="dev-count">${on.length} ${tL(on.length === 1 ? 'conectado' : 'conectados', 'connected')}</span></div>
     <p class="muted small" style="margin:4px 0 8px">${tL('Las bandas y relojes con ritmo cardiaco y la diadema Muse ya se conectan de verdad por Bluetooth. Los demás muestran datos de ejemplo hasta tener la app.', 'Heart-rate bands and watches and the Muse headband already connect for real over Bluetooth. The rest show sample data until the app is ready.')}</p>
@@ -4779,7 +4818,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma:
 {"is_food":true,"name":"","portion":"","confidence":"alta|media|baja","source":"marca|etiqueta|estimacion","items":[{"name":"","amount":"","kcal":0}],"kcal":0,"protein_g":0,"carbs_g":0,"sugar_g":0,"added_sugar_g":0,"fiber_g":0,"fat_g":0,"sat_fat_g":0,"sodium_mg":0,"caffeine_mg":null,"grade":"A|B|C|D|E","sizes":[{"label":"","mult":1}],"extras":[{"name":"","amount":""}],"tip":"","note":""}`;
 function parseJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('nojson'); return JSON.parse(m[0]); }
 async function aiNutri({blob, text, fix}) {
-  const r0 = calc(), who = `${S.profile.sexo}, ${S.profile.edad} años, ${S.profile.peso} kg, meta ${r0 ? r0.target : 1650} kcal al día`;
+  const r0 = calc(), P0 = S.profile || {}, who = [P0.sexo, P0.edad ? `${P0.edad} años` : '', P0.peso ? `${P0.peso} kg` : '', `meta ${r0 ? Math.round(r0.target) : 1650} kcal al día`].filter(Boolean).join(', ');
   const ask = `${NUTRI_RULES()}\n\nPersona: ${who}.\n${blob ? (text ? `Analiza la foto. Aclaración de la persona: "${text}".` : 'Analiza la foto.') : `La persona describe lo que va a comer o tomar: "${text}".`}${fix && scanCur ? `\nTu análisis anterior fue "${scanCur.name}"; la persona lo corrige.` : ''}`;
   const r = await sample(ask, blob ? {images:[blob], cache:false} : {cache:false});
   const j = parseJSON(r.text);
@@ -5298,7 +5337,7 @@ function nameFromEmail(e) { const n = String(e || '').split('@')[0].replace(/[._
 /* A new account starts clean: the sample habits and goals stay as a starting point, with no streaks or points yet. */
 function freshState(name) {
   const d = defaults();
-  Object.assign(d, {name:String(name || '').slice(0, 24) || tL('Tú', 'You'), xp:0, streak:0, steps:0, water:0, coins:0, chests:0, badges:{}, tasks:[], chat:[], scans:[], week:[], tourDone:false, created:Date.now()});
+  Object.assign(d, {name:String(name || '').slice(0, 24) || tL('Tú', 'You'), xp:0, streak:0, steps:0, water:0, coins:0, chests:0, badges:{}, tasks:[], chat:[], scans:[], week:[], hist:{}, habits:[], goals:[], profile:{sexo:'', edad:'', peso:'', estatura:'', cintura:'', actividad:'', objetivo:''}, tourDone:false, created:Date.now()});
   d.habits.forEach(h => { h.streak = 0; h.state = null; });
   d.goals.forEach(g => { g.cur = 0; });
   Object.keys(d.reasons).forEach(k => { d.reasons[k] = 0; });
@@ -5747,7 +5786,7 @@ function pwSheet() {
 function aboutFine() {
   const sv = !SESS ? '' : SESS.mode === 'cloud' ? tL('Tu progreso se guarda en tu cuenta, en la nube.', 'Your progress is saved to your account, in the cloud.') : tL('Tu cuenta y tu progreso se guardan en este dispositivo.', 'Your account and progress are saved on this device.');
   const ai = aiVia === 'key' ? tL('Nubi usa tu clave de IA.', 'Nubi uses your AI key.') : (aiVia === 'claude' || window.claude) ? tL('Nubi usa la cuenta de Claude de quien abre el prototipo.', 'Nubi uses the Claude account of whoever opens the prototype.') : tL('Para que Nubi use IA de verdad (fotos de comida, chat y asistente), conecta tu clave en Perfil → IA de Nubeltia.', 'For real AI (food photos, chat and assistant), connect your key in Profile → Nubeltia AI.');
-  return `${tL('Los nombres y los datos de días anteriores son de ejemplo.', 'Names and past days are sample data.')} ${sv} ${ai}`;
+  return `${SESS ? '' : tL('Los nombres y los datos de días anteriores son de ejemplo.', 'Names and past days are sample data.')} ${sv} ${ai}`;
 }
 Object.assign(A, {
   'pwa-install': () => { const e = window.__nbInstall; if (!e) return; SFX.tap(); e.prompt(); (e.userChoice || Promise.resolve()).then(() => { window.__nbInstall = null; if (current === 'perfil') rerender(); }).catch(() => {}); },
