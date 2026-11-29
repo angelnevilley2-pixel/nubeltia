@@ -24,3 +24,7 @@ window.NB_FIREBASE = {
   messagingSenderId: "853167924383",
   appId: "1:853167924383:web:0e775412cf796d4dbcaeaa"
 };
+
+/* Silencio temporal: pon una fecha ('AAAA-MM-DD') y Nubeltia no hará ningún sonido (efectos, sonidos de meditación
+   ni voz) hasta ese día; null = sonido normal. Ejemplo: window.NB_MUTE_UNTIL = '2026-12-01'; */
+window.NB_MUTE_UNTIL = null;

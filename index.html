@@ -15,8 +15,18 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nubeltia">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>html,body{margin:0}</style>
 <script src="config.js"></script>
+<script>
+window.NB_SITE = true;
+addEventListener('beforeinstallprompt', e => { window.__nbInstall = e; dispatchEvent(new Event('nb-installable')); });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
 </head>
 <body>
 <title>Nubeltia</title>
@@ -75,7 +85,7 @@ p{margin:0}
 .about .fine{font-size:13px;color:var(--muted);margin-top:18px}
 
 /* top bar + tabs */
-.topbar{display:flex;align-items:center;gap:8px;padding:12px 16px 8px}
+.topbar{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px}
 .brandmark{display:flex;align-items:center;gap:8px;font:700 17px var(--f-display);letter-spacing:-.01em}
 .proto{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:99px}
 .spacer{flex:1}
@@ -85,7 +95,7 @@ p{margin:0}
 .tpill{display:inline-flex;align-items:center;gap:5px;background:var(--hero);color:var(--hero-fg);border-radius:99px;padding:5px 10px;font:700 12.5px var(--f-body);font-variant-numeric:tabular-nums;border:0}
 .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .screen{padding:4px 16px 32px;display:flex;flex-direction:column;gap:20px}
-.tabbar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--surface);padding:6px 6px 8px}
+.tabbar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--surface);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600}
 .tab .tp{width:48px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background .2s}
 .tab[aria-current="page"]{color:var(--tc)}
@@ -2382,6 +2392,7 @@ function renderPerfil() {
     <p class="muted small">Nivel ${level()} · ${nf(S.xp)} XP · Racha de ${S.streak} días</p><div class="bar gold"><i style="width:${into}%"></i></div></div>
     <span class="plan-chip ${S.plan || 'gratis'}">Plan ${planOf().n}</span></header>
   ${accountCard()}
+  ${installCard()}
   <section id="planes"><div class="sec-head"><h2 class="h2">Planes</h2><span class="muted small">Pago mensual · MXN</span></div>
     <div class="plans">${PLANS.map(p => { const cur = planOf().id === p.id; return `<article class="plan ${p.id === 'pro' ? 'pop' : ''} ${p.id === 'coach' ? 'coach' : ''} ${cur ? 'cur' : ''}">
       <div class="plan-top"><div><h3>${p.n}</h3><p class="muted small">${p.d}</p></div>${cur ? '<span class="pill ok">Tu plan</span>' : p.tag ? `<span class="tag">${p.tag}</span>` : ''}</div>
@@ -4507,7 +4518,13 @@ const RLs = {};
 const rl = (k, ms) => { const n = performance.now(); if (RLs[k] && n - RLs[k] < ms) return false; RLs[k] = n; return true; };
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 const jit = (f, p = .03) => f * (1 + (Math.random() * 2 - 1) * p);
+/* Site-wide pause of all sound: config.js may set window.NB_MUTE_UNTIL = 'YYYY-MM-DD'; the app stays silent until that date on each device's own calendar */
+function muteDay() {
+  try { const u = window.NB_MUTE_UNTIL; if (!u) return false; const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return k < String(u); }
+  catch (e) { return false; }
+}
 function au(cat) {
+  if (muteDay()) return null;
   if (!S.settings.sound || (cat && S.settings.sfx && S.settings.sfx[cat] === false)) return null;
   try {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -5068,7 +5085,7 @@ function medVoicePick() {
     return vs.find(v => of(v) === (l === 'es' ? 'es-mx' : 'en-us') && /natural|online|google/i.test(v.name)) || vs.find(v => of(v) === (l === 'es' ? 'es-mx' : 'en-us')) || vs.find(v => of(v).startsWith(l) && /natural|online|google/i.test(v.name)) || vs.find(v => of(v).startsWith(l)) || null; } catch (e) { return null; }
 }
 function medSay(text) {
-  if (!medRun || !medS().voice || !medCanSpeak()) return;
+  if (!medRun || !medS().voice || !medCanSpeak() || muteDay()) return;
   try {
     const u = new SpeechSynthesisUtterance(text), v = medVoicePick();
     u.lang = v ? v.lang : (S.lang === 'en' ? 'en-US' : 'es-MX'); try { if (v) u.voice = v; } catch (e) {} u.rate = .86; u.pitch = .95; u.volume = .95;
@@ -5693,6 +5710,20 @@ function accountCard() {
     ${!cloud && CLOUD ? `<p class="muted small" style="margin:-4px 0 12px">${tL('Pásala a la nube para entrar desde cualquier teléfono o computadora.', 'Move it to the cloud to sign in from any phone or computer.')}</p>` : ''}
     <div class="sr-btns">${!cloud && CLOUD ? `<button class="btn small" data-act="acct-up">${ic('sparkle', 15)} ${tL('Pasar a la nube', 'Move to the cloud')}</button>` : ''}<button class="btn small ghost" data-act="acct-pw">${ic('lock', 15)} ${tL('Contraseña', 'Password')}</button><button class="btn small ghost" data-act="acct-out">${ic('out', 15)} ${tL('Cerrar sesión', 'Sign out')}</button></div></section>`;
 }
+/* "Install the app" card: only on the public site (GitHub Pages), hidden once Nubeltia runs as an installed app */
+const isInstalled = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+function installCard() {
+  if (!window.NB_SITE || isInstalled()) return '';
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const how = window.__nbInstall ? ''
+    : ios ? tL('En tu iPhone toca <b>Compartir</b> (el cuadro con la flecha) y luego <b>Agregar a inicio</b>.', 'On your iPhone tap <b>Share</b> (the square with the arrow), then <b>Add to Home Screen</b>.')
+    : tL('Abre el menú del navegador (⋮) y elige <b>Instalar app</b> o <b>Agregar a la pantalla de inicio</b>.', 'Open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.');
+  return `<section class="card" id="install-card"><div class="sec-head"><h2 class="h2">${tL('Instala Nubeltia', 'Install Nubeltia')}</h2></div>
+    <p class="muted small" style="margin:0 0 12px">${tL('Tenla en tu pantalla de inicio: se abre a pantalla completa, con su ícono, como cualquier app.', 'Keep it on your home screen: it opens full screen, with its own icon, like any app.')}</p>
+    ${window.__nbInstall ? `<button class="btn small" data-act="pwa-install">${ic('phone', 15)} ${tL('Instalar app', 'Install app')}</button>` : `<p class="small" style="margin:0">${how}</p>`}</section>`;
+}
+addEventListener('nb-installable', () => { if (current === 'perfil') rerender(); });
+addEventListener('appinstalled', () => { window.__nbInstall = null; toast(tL('Listo: Nubeltia quedó instalada en tu pantalla de inicio.', 'Done: Nubeltia is installed on your home screen.')); if (current === 'perfil') rerender(); });
 function pwSheet() {
   if (!SESS) return;
   if (SESS.mode === 'local') openSheet(`<h3 class="h2">${tL('Cambiar contraseña', 'Change password')}</h3>
@@ -5708,6 +5739,7 @@ function aboutFine() {
   return `${tL('Los nombres y los datos de días anteriores son de ejemplo.', 'Names and past days are sample data.')} ${sv} ${ai}`;
 }
 Object.assign(A, {
+  'pwa-install': () => { const e = window.__nbInstall; if (!e) return; SFX.tap(); e.prompt(); (e.userChoice || Promise.resolve()).then(() => { window.__nbInstall = null; if (current === 'perfil') rerender(); }).catch(() => {}); },
   'au-mode': t => { authInfo = ''; if (t.dataset.m !== 'signup') upFrom = null; const em = $('#au-email'); if (em && em.value) authPrefill = em.value.trim(); SFX.tap(); showAuth(t.dataset.m); },
   'au-eye': t => { const i = t.parentElement.querySelector('input'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.setAttribute('aria-pressed', String(on)); t.setAttribute('aria-label', on ? tL('Ocultar contraseña', 'Hide password') : tL('Mostrar contraseña', 'Show password')); t.innerHTML = ic(on ? 'eyeoff' : 'eye', 20); SFX.toggle(on); },
   'au-social': t => socialGo(t),
