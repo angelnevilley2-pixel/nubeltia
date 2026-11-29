@@ -2425,7 +2425,8 @@ function renderPerfil() {
     <div class="set-row"><div><b>Horas de silencio</b><span class="muted small">Sin avisos de 22:30 a 07:00</span></div></div>
   </section>
   <section class="card"><h2 class="h2">Privacidad</h2><p class="muted small" style="margin:4px 0 12px">Tus datos de salud son tuyos. No se venden ni se usan para publicidad.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" data-act="export">Descargar mis datos</button><button class="btn small ghost" data-act="delete" style="color:var(--danger)">Borrar mi cuenta</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" data-act="export">Descargar mis datos</button>${SESS ? `<button class="btn small ghost" data-act="restart">${ic('reset', 15)} ${tL('Empezar de cero', 'Start from zero')}</button>` : ''}<button class="btn small ghost" data-act="delete" style="color:var(--danger)">Borrar mi cuenta</button></div>
+    ${SESS ? `<div class="confirm" id="restart-confirm" hidden><p>${tL('Tu progreso vuelve a cero: monedas, nivel, rachas, logros, tareas e historial. Tu cuenta y tu forma de entrar se quedan igual.', 'Your progress goes back to zero: coins, level, streaks, badges, tasks and history. Your account and how you sign in stay the same.')}</p><div class="btns"><button class="btn small danger" data-act="restart-yes">${tL('Sí, empezar de cero', 'Yes, start over')}</button><button class="btn small ghost" data-act="restart-no">${tL('Cancelar', 'Cancel')}</button></div></div>` : ''}
     <div class="confirm" id="del-confirm" hidden><p>${SESS ? tL('Esto borra tu cuenta y todos tus datos para siempre. No se puede deshacer.', 'This deletes your account and all your data forever. It can’t be undone.') : 'En la app real esto borra tu cuenta y todos tus datos para siempre. En el prototipo vuelves a los datos de ejemplo.'}</p><div class="btns"><button class="btn small danger" data-act="delete-yes">Sí, borrar</button><button class="btn small ghost" data-act="delete-no">Cancelar</button></div></div>
   </section>
   <section class="card"><h2 class="h2">Ayuda</h2><p class="muted small" style="margin:4px 0 12px">¿Quieres ver otra vez cómo funciona la app?</p><button class="btn small ghost" data-act="tour">${ic('sparkle', 16)} Ver el recorrido</button></section>
@@ -2654,6 +2655,16 @@ const A = {
   'coach-off': () => { S.coach = {connected:false, code:''}; save(); rerender(); toast('Coach desconectado. Ya no ve tus datos.'); },
   'export': () => toast('En la app real recibirás un archivo con todos tus datos.'),
   'delete': () => { $('#del-confirm').hidden = false; },
+  'restart': () => { const c = $('#restart-confirm'); if (c) c.hidden = false; },
+  'restart-no': () => { const c = $('#restart-confirm'); if (c) c.hidden = true; },
+  'restart-yes': () => {
+    if (!SESS) return;
+    const keep = {lang:S.lang, settings:S.settings, profile:S.profile};
+    S = freshState(S.name || SESS.name || nameFromEmail(SESS.email)); Object.assign(S, keep); normS();
+    save(); draft = null; editing = false; restEnd = 0; current = ''; go('inicio'); renderTop(); SFX.undo();
+    toast(tL('Listo: empezaste de cero. ¡A ganar tus primeras monedas!', 'Done: you’re starting from zero. Go earn your first coins!'));
+    setTimeout(startTour, 900);
+  },
   'delete-no': () => { $('#del-confirm').hidden = true; },
   'delete-yes': () => { if (SESS) { acctDelete(); return; } S = defaults(); save(); draft = null; editing = false; restEnd = 0; current = ''; go('inicio'); renderTop(); toast('Listo. Volviste a los datos de ejemplo.'); },
 };
@@ -5287,7 +5298,7 @@ function nameFromEmail(e) { const n = String(e || '').split('@')[0].replace(/[._
 /* A new account starts clean: the sample habits and goals stay as a starting point, with no streaks or points yet. */
 function freshState(name) {
   const d = defaults();
-  Object.assign(d, {name:String(name || '').slice(0, 24) || tL('Tú', 'You'), xp:0, streak:0, steps:0, water:0, coins:150, chests:1, badges:{}, tasks:[], chat:[], scans:[], tourDone:false, created:Date.now()});
+  Object.assign(d, {name:String(name || '').slice(0, 24) || tL('Tú', 'You'), xp:0, streak:0, steps:0, water:0, coins:0, chests:0, badges:{}, tasks:[], chat:[], scans:[], week:[], tourDone:false, created:Date.now()});
   d.habits.forEach(h => { h.streak = 0; h.state = null; });
   d.goals.forEach(g => { g.cur = 0; });
   Object.keys(d.reasons).forEach(k => { d.reasons[k] = 0; });
