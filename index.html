@@ -1383,6 +1383,19 @@ Límites:
 /* Accounts: the whole state S is stored per account (nubeltia-u-<uid>). Without a session the app is covered by the
    sign-in screen and nothing is saved. NB_FIREBASE comes from config.js on the public site; without it, device accounts. */
 const LEGACY_KEY = 'focuspulse-proto-v1', SESS_KEY = 'nubeltia-session';
+/* Facebook on phones (see fbRedirect): read and clear Facebook's answer from the address before anything else uses it */
+const FB_APP = String(window.NB_FACEBOOK_APP_ID || '').trim(), FB_STATE = 'nubeltia-fb-state';
+const FB_RET = (() => {
+  try {
+    const hq = new URLSearchParams((location.hash || '').replace(/^#/, '')), sq = new URLSearchParams(location.search || '');
+    const tok = hq.get('access_token'), err = sq.get('error') || hq.get('error'), st = hq.get('state') || sq.get('state');
+    if (!tok && !err) return null;
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(FB_STATE) || 'null'); localStorage.removeItem(FB_STATE); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (!saved || !st || saved.st !== st || Date.now() - saved.at > 20 * 60000) return {bad:true};
+    return err ? {cancel:true} : {tok, mig:!!saved.mig};
+  } catch (e) { return null; }
+})();
 const NB_FB = window.NB_FIREBASE && typeof window.NB_FIREBASE === 'object' && window.NB_FIREBASE.apiKey && window.NB_FIREBASE.projectId ? window.NB_FIREBASE : null;
 const AUTH_MOCK = window.__NB_AUTH_MOCK || null, CLOUD = !!(NB_FB || AUTH_MOCK), NOAUTH = !!window.__NB_NOAUTH;
 function sessGet() { try { const x = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); return x && x.uid && (x.mode === 'local' || (x.mode === 'cloud' && CLOUD)) ? x : null; } catch (e) { return null; } }
@@ -5418,6 +5431,13 @@ function fbLoad() {
         await linkPending(which);
         return me();
       },
+      async fbToken(tok) {
+        const c = F.FacebookAuthProvider.credential(tok);
+        try { await F.signInWithCredential(auth, c); }
+        catch (e) { if (e && e.code === 'auth/account-exists-with-different-credential') pending = {cred:c, from:'facebook'}; throw e; }
+        await linkPending('facebook');
+        return me();
+      },
       linked: null,
       reset: email => F.sendPasswordResetEmail(auth, email),
       signOut: () => F.signOut(auth),
@@ -5667,6 +5687,7 @@ function showAuth(m, info) {
 function hideAuth() { const el = $('#auth'); el.hidden = true; el.innerHTML = ''; }
 function authBoot() {
   showAuth('welcome');
+  if (FB_RET && !FB_RET.done) { FB_RET.done = true; setTimeout(() => fbFinish(FB_RET), 60); }
   if (!CLOUD) return;
   fbLoad().then(a => { const u = a.me(); if (u) return enterAccount(u, 'login'); })
     .catch(e => { const el = $('#au-err'); const m = authMsg(e); if (el && m && !offline(e)) el.textContent = m; });
@@ -5687,6 +5708,7 @@ function socialGo(t) {
   if (msg) { msg.textContent = ''; msg.classList.remove('bad'); }
   if (!CLOUD) { if (msg) msg.textContent = tL(`Entrar con ${n} todavía no está activado. Por ahora usa tu correo y contraseña.`, `${n} sign-in isn’t turned on yet. For now use your email and password.`); SFX.tap(); return; }
   const mig = !!($('#au-mig') && $('#au-mig').checked);
+  if (p === 'facebook' && fbPhone()) { fbRedirect(mig, t); return; }
   authRun(async () => {
     const a = fb || await fbLoad();
     let u;
@@ -5694,6 +5716,30 @@ function socialGo(t) {
     catch (e) { try { console.warn('[nubeltia] ' + n + ' sign-in failed:', e.code, e.message); } catch (x) {} throw Object.assign({}, {code:e.code, social:n, email:e.customData && e.customData.email}); }
     if (u) await enterAccount(u, p, mig);
   }, tL('Abriendo…', 'Opening…'), t, '#au-soc');
+}
+const fbPhone = () => { const ua = navigator.userAgent || ''; return !!FB_APP && (/Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)); };
+const fbReturnURL = () => location.origin + location.pathname.replace(/index\.html$/, '');
+function fbRedirect(mig, btn) {
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem(FB_STATE, JSON.stringify({st, at:Date.now(), mig:!!mig})); } catch (e) {}
+  if (btn) { btn.setAttribute('aria-busy', 'true'); btn.textContent = tL('Abriendo Facebook…', 'Opening Facebook…'); }
+  SFX.tap();
+  const q = new URLSearchParams({client_id:FB_APP, redirect_uri:fbReturnURL(), response_type:'token', scope:'public_profile,email', state:st, display:'touch'});
+  location.assign('https://www.facebook.com/dialog/oauth?' + q.toString());
+}
+/* back from Facebook: finish signing in on the welcome screen */
+function fbFinish(r) {
+  if (!r || SESS) return;
+  const m = $('#au-soc');
+  if (r.bad) { if (m) { m.textContent = tL('No se pudo terminar la entrada con Facebook. Intenta otra vez.', 'Couldn’t finish signing in with Facebook. Try again.'); m.classList.add('bad'); } return; }
+  if (r.cancel || !r.tok) return;
+  authRun(async () => {
+    const a = fb || await fbLoad();
+    let u;
+    try { u = await a.fbToken(r.tok); }
+    catch (e) { try { console.warn('[nubeltia] Facebook sign-in failed:', e.code, e.message); } catch (x) {} throw Object.assign({}, {code:e.code, social:'Facebook', email:e.customData && e.customData.email}); }
+    if (u) await enterAccount(u, 'facebook', r.mig);
+  }, tL('Entrando con Facebook…', 'Signing in with Facebook…'), $('[data-act="au-social"][data-p="facebook"]'), '#au-soc');
 }
 async function authSubmit(id) {
   const v = sel => (($(sel) || {}).value || '');

@@ -28,3 +28,6 @@ window.NB_FIREBASE = {
 /* Silencio temporal: pon una fecha ('AAAA-MM-DD') y Nubeltia no hará ningún sonido (efectos, sonidos de meditación
    ni voz) hasta ese día; null = sonido normal. Ejemplo: window.NB_MUTE_UNTIL = '2026-12-01'; */
 window.NB_MUTE_UNTIL = null;
+
+/* Facebook en celulares: Nubeltia abre Facebook y recibe la respuesta ella misma (identificador público de la app de Meta). */
+window.NB_FACEBOOK_APP_ID = '1499474872072090';
