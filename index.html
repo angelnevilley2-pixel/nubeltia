@@ -5323,6 +5323,13 @@ function fbLoad() {
     const auth = F.getAuth(app);
     auth.languageCode = S.lang === 'en' ? 'en' : 'es';
     await auth.authStateReady();
+    let pending = null;
+    const linkPending = async (via) => {
+      if (!pending || pending.from === via || !auth.currentUser) return;
+      const pc = pending; pending = null;
+      try { await F.linkWithCredential(auth.currentUser, pc.cred); fb.linked = pc.from; }
+      catch (e) { console.warn('[nubeltia] link ' + pc.from + ' failed:', e.code); }
+    };
     const me = () => {
       const u = auth.currentUser; if (!u) return null;
       const ids = u.providerData.map(p => p.providerId), pd = u.providerData.find(p => p.email) || {};
@@ -5331,12 +5338,20 @@ function fbLoad() {
     return (fb = {
       projectId:NB_FB.projectId, me,
       async signUp(email, pw, name) { const c = await F.createUserWithEmailAndPassword(auth, email, pw); try { await F.updateProfile(c.user, {displayName:name}); } catch (e) {} F.sendEmailVerification(c.user).catch(() => {}); return Object.assign(me(), {name}); },
-      async signIn(email, pw) { await F.signInWithEmailAndPassword(auth, email, pw); return me(); },
-      social(which) {
-        const p = which === 'facebook' ? new F.FacebookAuthProvider() : new F.GoogleAuthProvider();
+      async signIn(email, pw) { await F.signInWithEmailAndPassword(auth, email, pw); await linkPending(); return me(); },
+      async social(which) {
+        const P = which === 'facebook' ? F.FacebookAuthProvider : F.GoogleAuthProvider, p = new P();
         if (which === 'facebook') { p.addScope('email'); p.setCustomParameters({display:'popup'}); } else p.setCustomParameters({prompt:'select_account'});
-        return F.signInWithPopup(auth, p).then(me);
+        try { await F.signInWithPopup(auth, p); }
+        catch (e) {
+          /* same email already has an account (e.g. Google): keep this login and join it once they sign in the usual way */
+          if (e && e.code === 'auth/account-exists-with-different-credential') { const c = P.credentialFromError(e); if (c) pending = {cred:c, from:which}; }
+          throw e;
+        }
+        await linkPending(which);
+        return me();
       },
+      linked: null,
       reset: email => F.sendPasswordResetEmail(auth, email),
       signOut: () => F.signOut(auth),
       token: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject({code:'auth/no-user'}),
@@ -5445,6 +5460,7 @@ async function enterAccount(u, how, migrate, modeOverride) {
   SFX.claim();
   if (fresh && !lg) toast(tL(`¡Hola, ${S.name}! Tu cuenta está lista.`, `Hi, ${S.name}! Your account is ready.`));
   else if (lg) toast(moved ? tL('Listo: tu cuenta ya está en la nube.', 'Done: your account is now in the cloud.') : tL('Listo: tu progreso de este dispositivo ya está en tu cuenta.', 'Done: your progress from this device is now in your account.'));
+  if (fb && fb.linked) { const ln = SOCIAL[fb.linked] ? SOCIAL[fb.linked].n : fb.linked; fb.linked = null; setTimeout(() => toast(tL(`Listo: tu ${ln} quedó unido a esta cuenta. Ya puedes entrar con cualquiera de los dos.`, `Done: your ${ln} is now linked to this account. You can sign in with either.`)), 1200); }
   if (!S.tourDone) setTimeout(startTour, 800); else setTimeout(nubiWelcome, 900);
 }
 function leaveAccount() {
@@ -5498,7 +5514,7 @@ function authMsg(e) {
   e = e || {};
   const c = String((e && e.code) || '');
   if (/^auth\/api-key-not-valid/.test(c) || c === 'auth/invalid-api-key') return tL('La conexión con Firebase no está bien configurada: revisa la clave en config.js.', 'The Firebase connection isn’t set up right: check the key in config.js.');
-  const bad = ['Correo o contraseña incorrectos.', 'Wrong email or password.'];
+  const bad = e.social ? [`${e.social} no pudo confirmar tu cuenta. Intenta otra vez en un momento o entra de otra forma.`, `${e.social} couldn’t confirm your account. Try again in a moment or sign in another way.`] : ['Correo o contraseña incorrectos.', 'Wrong email or password.'];
   const M = {
     'auth/email-already-in-use':['Ya existe una cuenta con ese correo. Inicia sesión.', 'An account with that email already exists. Sign in.'],
     'auth/invalid-email':['Ese correo no es válido.', 'That email isn’t valid.'], 'auth/missing-email':['Escribe tu correo.', 'Type your email.'],
@@ -5509,7 +5525,7 @@ function authMsg(e) {
     'auth/network-request-failed':['Sin conexión. Revisa tu internet e intenta otra vez.', 'No connection. Check your internet and try again.'], 'network':['Sin conexión. Revisa tu internet e intenta otra vez.', 'No connection. Check your internet and try again.'],
     'auth/user-disabled':['Esta cuenta está desactivada.', 'This account is disabled.'],
     'auth/operation-not-allowed':e.social ? [`Entrar con ${e.social} todavía no está activado. Usa tu correo y contraseña.`, `${e.social} sign-in isn’t turned on yet. Use your email and password.`] : ['Este método de acceso todavía no está activado (Firebase → Authentication → Método de acceso).', 'This sign-in method isn’t turned on yet (Firebase → Authentication → Sign-in method).'],
-    'auth/account-exists-with-different-credential':['Ya tienes una cuenta con ese correo. Entra como lo hiciste la primera vez (correo y contraseña o Google).', 'You already have an account with that email. Sign in the way you did the first time (email and password, or Google).'],
+    'auth/account-exists-with-different-credential':e.social ? [`Ya tienes una cuenta con ese correo. Entra como lo hiciste la primera vez (con Google o con tu correo y contraseña) y tu ${e.social} quedará unido a ella.`, `You already have an account with that email. Sign in the way you did the first time (Google, or email and password) and your ${e.social} will be linked to it.`] : ['Ya tienes una cuenta con ese correo. Entra como lo hiciste la primera vez (correo y contraseña o Google).', 'You already have an account with that email. Sign in the way you did the first time (email and password, or Google).'],
     'auth/popup-blocked':['Tu navegador bloqueó la ventana. Permite ventanas emergentes para este sitio e intenta otra vez.', 'Your browser blocked the window. Allow pop-ups for this site and try again.'],
     'auth/operation-not-supported-in-this-environment':['Aquí no se puede abrir esa ventana. Abre Nubeltia en Chrome o Safari.', 'That window can’t open here. Open Nubeltia in Chrome or Safari.'],
     'auth/configuration-not-found':['Falta activar Authentication en Firebase (Authentication → Comenzar).', 'Authentication isn’t turned on in Firebase yet (Authentication → Get started).'],
@@ -5608,7 +5624,7 @@ function socialGo(t) {
     const a = fb || await fbLoad();
     let u;
     try { u = await a.social(p); }
-    catch (e) { throw Object.assign({}, {code:e.code, social:n, email:e.customData && e.customData.email}); }
+    catch (e) { try { console.warn('[nubeltia] ' + n + ' sign-in failed:', e.code, e.message); } catch (x) {} throw Object.assign({}, {code:e.code, social:n, email:e.customData && e.customData.email}); }
     if (u) await enterAccount(u, p, mig);
   }, tL('Abriendo…', 'Opening…'), t, '#au-soc');
 }
