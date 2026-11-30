@@ -479,6 +479,50 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
 .task-form{display:flex;gap:8px;padding-top:12px}
 .task-form input{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:0 12px;font:500 14.5px var(--f-body)}
 .task-form .btn{width:40px;height:40px;padding:0}
+/* priority traffic light (semáforo): red = urgent, yellow = important, green = can wait */
+.pr-r{--pc:#FF5A6E}.pr-y{--pc:#F5C04A}.pr-g{--pc:#2FD47A}
+.pd{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pc,var(--muted));box-shadow:0 0 8px color-mix(in srgb,var(--pc,transparent) 60%,transparent);flex:none}
+.task{position:relative}
+.task[class*="pr-"]::before,.habit[class*="pr-"]::before{content:'';position:absolute;left:-9px;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--pc)}
+.task.done::before,.habit.done::before{opacity:.3}
+.pbtn{width:30px;height:30px;margin:0 -6px 0 -4px;border:0;background:transparent;padding:0;display:grid;place-items:center;flex:none;border-radius:9px}
+.pbtn .pd{width:13px;height:13px}
+.task.done .pd{opacity:.35;box-shadow:none}
+.prio-tag{display:inline-flex;align-items:center;gap:5px;color:var(--pc);font-weight:700}
+.prio-tag .pd{width:7px;height:7px;box-shadow:none}
+.sema-card .sec-head{margin-bottom:12px}
+.sema{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sema-chip{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;padding:11px 10px 11px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--pc) 30%,var(--line));background:color-mix(in srgb,var(--pc) 7%,var(--surface-2));color:var(--ink);text-align:left;min-width:0}
+.sema-chip .sc-top{display:flex;align-items:center;gap:8px}
+.sema-chip b{font:800 22px/1 var(--f-display)}
+.sema-chip .sc-l{font:700 12px/1.2 var(--f-body);color:var(--muted);max-width:100%}
+.sema-chip[aria-pressed="true"]{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 20%,var(--surface-2))}
+.sema-chip[aria-pressed="true"] .sc-l{color:var(--ink)}
+.sema-top{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.sema-top .pd{width:14px;height:14px}
+.sema-top>div{flex:1;min-width:0}
+.sema-t{font-weight:700;font-size:15px;line-height:1.25}
+.sema-note{margin-top:12px;font-size:13px;color:var(--muted)}
+.prio-pick{display:flex;gap:6px;flex-wrap:wrap}
+.pp{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 9px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);font:700 12.5px var(--f-body);white-space:nowrap}
+.pp[aria-checked="true"]{color:var(--ink);border-color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--surface-2))}
+.task-form{flex-wrap:wrap}
+.task-form .prio-pick{flex-basis:100%}
+.pomo-task{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:var(--hero-2);color:var(--hero-fg);text-align:left;font:600 14px var(--f-body)}
+.pomo-task .pt-b{flex:1;min-width:0}
+.pomo-task small{display:block;color:var(--hero-muted);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.pomo-task .pt-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-list{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.pick-row{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);text-align:left;font:600 14.5px var(--f-body)}
+.pick-row span{flex:1;min-width:0}
+.pick-row small{color:var(--pc);font-weight:700;font-size:12px}
+.pick-row[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.sema-help{display:flex;flex-direction:column;gap:10px;margin:12px 0 14px}
+.sh-row{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--pc) 10%,var(--surface-2));border:1px solid color-mix(in srgb,var(--pc) 35%,transparent)}
+.sh-row .pd{width:14px;height:14px;margin-top:3px}
+.sh-row b{display:block;font-size:14.5px}
+.sh-row p{font-size:13.5px;color:var(--muted);margin-top:2px}
+.sema-tips{margin:6px 0 16px;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 /* ---- interactivity layer ---- */
 /* press feedback */
 .btn,.check,.tcheck,.plus,.round,.mood,.reason-btn,.icon-btn,.qa,.fab,.eat,.set{transition:transform .12s ease,background .2s,box-shadow .2s}
@@ -1360,6 +1404,12 @@ const EXS = [
   {id:'e5', n:'Plancha', sets:3, reps:'40 segundos', kg:null, m:'Abdomen'},
 ];
 const PLAN = [['Fuerza','Fuerza · tren inferior'],['Caminar','Caminata de 30 min'],['Fuerza','Fuerza · tren superior'],['Movilidad','Movilidad 20 min'],['Fuerza','Fuerza · cuerpo completo'],['Caminar','Caminata de 45 min'],['Descanso','Descanso']];
+/* priority traffic light (semáforo) */
+const PRI = {r:{n:1, es:'Urgente', en:'Urgent', c:'Rojo', ce:'Red'}, y:{n:2, es:'Importante', en:'Important', c:'Amarillo', ce:'Yellow'}, g:{n:3, es:'Puede esperar', en:'Can wait', c:'Verde', ce:'Green'}};
+const pK = p => PRI[p] ? p : 'y', prL = p => tL(PRI[pK(p)].es, PRI[pK(p)].en), prC = p => tL(PRI[pK(p)].c, PRI[pK(p)].ce);
+const byPrio = a => a.map((x, i) => [x, i]).sort((u, v) => (!!u[0].done - !!v[0].done) || (PRI[pK(u[0].p)].n - PRI[pK(v[0].p)].n) || (u[1] - v[1])).map(u => u[0]);
+const prioPicker = (id, val, act = 'prio-pick', extra = '') => `<div class="prio-pick" id="${id}" role="radiogroup" aria-label="${tL('Prioridad', 'Priority')}" data-val="${val}">${['r', 'y', 'g'].map(p => `<button type="button" class="pp pr-${p}" role="radio" aria-checked="${p === val}" data-act="${act}" data-p="${p}" ${extra}><i class="pd"></i>${prL(p)}</button>`).join('')}</div>`;
+let prioF = null, newP = 'y';
 const PMODES = {focus:{label:'Enfoque', short:'Enfoque · 25', min:25}, short:{label:'Pausa corta', short:'Pausa · 5', min:5}, long:{label:'Pausa larga', short:'Pausa · 15', min:15}};
 const STARTERS = ['Tengo mucho estrés hoy','Siento ansiedad y no sé por qué','No cumplí mi rutina','Me cuesta concentrarme'];
 const CRISIS = /kill myself|end my life|want to die|hurt myself|self.harm|suicid|matarme|quitarme la vida|no quiero vivir|quiero morir|me quiero morir|hacerme da[ñn]o|autolesi|cortarme|acabar con todo/;
@@ -1405,13 +1455,13 @@ function defaults() {
   return {
     v:1, day:todayKey(), name:'Ana', xp:640, streak:12, steps:6240, water:3,
     habits:[
-      {id:'h1', name:'Tomar agua al despertar', time:'07:00', cat:'salud', streak:21, state:'done'},
-      {id:'h2', name:'10 minutos de meditación', time:'07:30', cat:'mente', streak:9, state:null},
-      {id:'h3', name:'2 pomodoros de trabajo profundo', time:'09:00', cat:'enfoque', streak:5, state:null},
-      {id:'h4', name:'Caminar 20 minutos', time:'13:30', cat:'cuerpo', streak:12, state:null},
-      {id:'h5', name:'Comer sin pantallas', time:'14:30', cat:'nutricion', streak:3, state:null},
-      {id:'h6', name:'Leer 15 páginas', time:'21:00', cat:'mente', streak:6, state:null},
-      {id:'h7', name:'Pantallas fuera a las 22:30', time:'22:30', cat:'sueno', streak:2, state:null},
+      {id:'h1', name:'Tomar agua al despertar', time:'07:00', cat:'salud', streak:21, state:'done', p:'y'},
+      {id:'h2', name:'10 minutos de meditación', time:'07:30', cat:'mente', streak:9, state:null, p:'y'},
+      {id:'h3', name:'2 pomodoros de trabajo profundo', time:'09:00', cat:'enfoque', streak:5, state:null, p:'r'},
+      {id:'h4', name:'Caminar 20 minutos', time:'13:30', cat:'cuerpo', streak:12, state:null, p:'r'},
+      {id:'h5', name:'Comer sin pantallas', time:'14:30', cat:'nutricion', streak:3, state:null, p:'g'},
+      {id:'h6', name:'Leer 15 páginas', time:'21:00', cat:'mente', streak:6, state:null, p:'g'},
+      {id:'h7', name:'Pantallas fuera a las 22:30', time:'22:30', cat:'sueno', streak:2, state:null, p:'y'},
     ],
     goals:[
       {id:'g1', name:'Bajar 4 kg', cur:1.6, target:4, unit:'kg', step:0.2, due:'31 de enero', cat:'nutricion'},
@@ -1432,13 +1482,14 @@ function defaults() {
     badges:{semana1:true, madrugador:true}, chat:[],
   };
 }
-function defTasks() { return [{id:'t1', t:'Enviar propuesta al cliente', done:false}, {id:'t2', t:'Pagar el gimnasio', done:false}, {id:'t3', t:'Agendar cita con la nutrióloga', done:false}]; }
+function defTasks() { return [{id:'t1', t:'Enviar propuesta al cliente', done:false, p:'r'}, {id:'t2', t:'Pagar el gimnasio', done:false, p:'y'}, {id:'t3', t:'Agendar cita con la nutrióloga', done:false, p:'g'}]; }
 function load() { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 function save() { if (!SESS && !NOAUTH) return; S._ts = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (SESS && SESS.mode === 'cloud') cloudQueue(); }
 let S = load();
 function normS() {
 if (!S || S.v !== 1) S = defaults();
 if (!S.tasks) S.tasks = defTasks();
+S.tasks.forEach(x => { x.p = pK(x.p); }); (S.habits || []).forEach(h => { h.p = pK(h.p); });
 if (S.coins === undefined) S.coins = 150;
 if (!S.wardrobe) S.wardrobe = {owned:{band:true}, eq:{head:'band'}, acts:{}};
 if (S.chests === undefined) S.chests = 1;
@@ -1456,7 +1507,7 @@ function rollover() {
   S.habits.forEach(h => { h.state = null; h.reason = null; });
   Object.assign(S, {water:0, eaten:{}, sets:{}, check:null, workoutDone:false, dayDone:false, mealsDone:false, tasksDone:false, day:todayKey()});
   if (S.tasks) S.tasks = S.tasks.filter(x => !x.done);
-  S.pomo.today = 0; S.chat = S.chat.slice(-10);
+  S.pomo.today = 0; S.pomo.task = null; S.pomo.lastTask = null; S.chat = S.chat.slice(-10);
   save();
 }
 rollover();
@@ -1625,6 +1676,7 @@ function checkDay() {
 function habitSheet(id) {
   const h = S.habits.find(x => x.id === id); if (!h) return;
   openSheet(`<h3 class="h2">${esc(h.name)}</h3>
+    <div class="field" style="margin:10px 0 16px"><label>${tL('Prioridad', 'Priority')}</label>${prioPicker('hs-prio', pK(h.p), 'habit-prio', `data-id="${id}"`)}</div>
     <p class="muted">¿No pudiste hacerlo hoy? Dinos por qué. Con eso ajustamos tu plan, sin culpas.</p>
     <div class="reason-grid">${Object.entries(REASONS).map(([k, r]) => `<button class="reason-btn" data-act="habit-miss" data-id="${id}" data-reason="${k}">${r}</button>`).join('')}</div>
     <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px"><button class="link" data-act="sheet-close">Cancelar</button><button class="link danger" data-act="habit-delete" data-id="${id}">Eliminar hábito</button></div>`);
@@ -1643,6 +1695,7 @@ function newHabitSheet() {
       <div class="field"><label for="nh-time">Hora del aviso</label><input id="nh-time" type="time" value="18:00"></div>
       <div class="field"><label for="nh-cat">Área</label><select id="nh-cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('')}</select></div>
     </div>
+    <div class="field"><label>${tL('Prioridad', 'Priority')}</label>${prioPicker('nh-prio', 'y')}</div>
     <p class="err" id="nh-err"></p>
     <button class="btn full" data-act="save-habit">Crear hábito</button>`);
 }
@@ -1675,9 +1728,9 @@ function goalSheet(id) {
     <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px"><button class="link" data-act="sheet-close">${tL('Cancelar', 'Cancel')}</button><button class="link danger" data-act="goal-delete" data-id="${id}">${tL('Eliminar meta', 'Delete goal')}</button></div>`);
 }
 function saveHabit() {
-  const name = $('#nh-name').value.trim(), time = $('#nh-time').value || '18:00', cat = $('#nh-cat').value;
+  const name = $('#nh-name').value.trim(), time = $('#nh-time').value || '18:00', cat = $('#nh-cat').value, p = pK(($('#nh-prio') || {dataset:{}}).dataset.val);
   if (!name) { $('#nh-err').textContent = 'Escribe el nombre del hábito.'; $('#nh-name').focus(); return; }
-  S.habits.push({id:'h' + Date.now(), name, time, cat, streak:0, state:null});
+  S.habits.push({id:'h' + Date.now(), name, time, cat, streak:0, state:null, p});
   S.habits.sort((a, b) => toMin(a.time) - toMin(b.time)); S.dayDone = false;
   save(); closeSheet(); rerender(); toast(`Hábito creado. Te avisaremos a las ${time}.`);
 }
@@ -1697,6 +1750,7 @@ function pomoComplete(counted) {
   const r = $('.pomo-ring'); const pos = r && current === 'inicio' ? relPos(r) : null;
   if (was === 'focus') {
     if (counted) {
+      const ft = focusTask(); p.lastTask = ft ? ft.id : null; nextOff = 0;
       p.today++; p.set = Math.min(4, (p.set || 0) + 1);
       cheer(pos, true); addXP(25, pos);
       if (p.today >= 3) unlock('pomo3');
@@ -1770,6 +1824,7 @@ function renderInicio() {
   const sleep = devHas('sleep') ? '7 h 12 min' : S.check ? `${n1(+S.check.sleep)} h` : '—';
   const pend = S.habits.filter(h => !h.state), m = toMin(nowHM());
   const up = [...pend.filter(h => toMin(h.time) >= m), ...pend.filter(h => toMin(h.time) < m)].slice(0, 3);
+  const habShown = prioF ? S.habits.filter(h => pK(h.p) === prioF) : S.habits, tkShown = byPrio(prioF ? S.tasks.filter(x => pK(x.p) === prioF) : S.tasks);
   return `
   <header class="hello">
     <div><p class="eyebrow">${esc(dateLabel())}</p><h1 class="h1">${greet}, ${esc(S.name)}</h1></div>
@@ -1794,15 +1849,16 @@ function renderInicio() {
     <div class="mstat"><span>${ic('clock', 13)} Pomodoros</span><b>${S.pomo.today}</b></div>
   </div>
   ${focusCard()}
+  ${semaCard()}
   <section>
     <div class="sec-head"><h2 class="h2">Hábitos de hoy</h2><button class="link" data-act="new-habit">${ic('plus', 16)} Nuevo hábito</button></div>
     <p class="hint">${ic('chevron', 13)} Toca el círculo o desliza a la derecha para cumplir. A la izquierda si no pudiste.</p>
-    <div class="list">${S.habits.length ? S.habits.map(habitRow).join('') : `<div class="empty-cta" id="habit-empty"><p class="muted">${tL('Aún no tienes hábitos. Empieza con algo pequeño que quieras hacer cada día.', 'No habits yet. Start with something small you want to do every day.')}</p><button class="btn small" data-act="new-habit">${ic('plus', 16)} ${tL('Crear mi primer hábito', 'Create my first habit')}</button></div>`}</div>
+    <div class="list">${S.habits.length ? (habShown.length ? habShown.map(habitRow).join('') : semaNone('h')) : `<div class="empty-cta" id="habit-empty"><p class="muted">${tL('Aún no tienes hábitos. Empieza con algo pequeño que quieras hacer cada día.', 'No habits yet. Start with something small you want to do every day.')}</p><button class="btn small" data-act="new-habit">${ic('plus', 16)} ${tL('Crear mi primer hábito', 'Create my first habit')}</button></div>`}</div>
   </section>
   <section>
     <div class="sec-head"><h2 class="h2">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
-    <div class="list">${S.tasks.map(x => `<div class="task ${x.done ? 'done' : ''}"><button class="tcheck" data-act="task-toggle" data-id="${x.id}" aria-pressed="${x.done}" aria-label="${x.done ? 'Desmarcar' : 'Marcar como hecha'}: ${esc(x.t)}">${ic('check', 16)}</button><p>${esc(x.t)}</p><button class="tdel" data-act="task-del" data-id="${x.id}" aria-label="Borrar ${esc(x.t)}">${ic('x', 16)}</button></div>`).join('')}
-      <form class="task-form" id="task-form"><label class="sr" for="task-in">Nueva tarea</label><input id="task-in" maxlength="60" placeholder="Agregar una tarea…" autocomplete="off"><button class="btn small" aria-label="Agregar tarea">${ic('plus', 18)}</button></form>
+    <div class="list">${tkShown.map(taskRow).join('')}${prioF && S.tasks.length && !tkShown.length ? semaNone('t') : ''}
+      <form class="task-form" id="task-form"><label class="sr" for="task-in">Nueva tarea</label><input id="task-in" maxlength="60" placeholder="Agregar una tarea…" autocomplete="off"><button class="btn small" aria-label="Agregar tarea">${ic('plus', 18)}</button>${prioPicker('task-prio', newP)}</form>
     </div>
   </section>
   <section>
@@ -1822,12 +1878,64 @@ function renderInicio() {
       <button class="plus" data-act="goal-plus" data-id="${g.id}" aria-label="Sumar avance a ${esc(g.name)}" ${g.cur >= g.target ? 'disabled' : ''}>${ic(g.cur >= g.target ? 'check' : 'plus', 18)}</button></div>`).join('')}
   </section>`;
 }
+function taskRow(x) {
+  const p = pK(x.p);
+  return `<div class="task pr-${p} ${x.done ? 'done' : ''}" data-tid="${x.id}"><button class="tcheck" data-act="task-toggle" data-id="${x.id}" aria-pressed="${x.done}" aria-label="${x.done ? 'Desmarcar' : 'Marcar como hecha'}: ${esc(x.t)}">${ic('check', 16)}</button><button class="pbtn" data-act="task-prio" data-id="${x.id}" title="${prL(p)}" aria-label="${tL(`Prioridad: ${prL(p)}. Toca para cambiarla`, `Priority: ${prL(p)}. Tap to change it`)}"><i class="pd"></i></button><p>${esc(x.t)}</p><button class="tdel" data-act="task-del" data-id="${x.id}" aria-label="Borrar ${esc(x.t)}">${ic('x', 16)}</button></div>`;
+}
+const semaNone = k => `<p class="muted" style="padding:14px 0">${k === 'h' ? tL(`Ningún hábito en ${prC(prioF).toLowerCase()}.`, `No habits in ${prC(prioF).toLowerCase()}.`) : tL(`Ningún pendiente en ${prC(prioF).toLowerCase()}.`, `No to-dos in ${prC(prioF).toLowerCase()}.`)} <button class="link" data-act="sema-f" data-p="">${tL('Ver todo', 'Show all')}</button></p>`;
+/* 'Tu semáforo de hoy': how many things are red / yellow / green, tap a color to see only those, and what to start with */
+function semaCard() {
+  const hp = S.habits.filter(h => !h.state), tp = (S.tasks || []).filter(x => !x.done);
+  const cnt = p => hp.filter(h => pK(h.p) === p).length + tp.filter(x => pK(x.p) === p).length;
+  const top = [...byPrio(tp).map(x => ({k:'task', id:x.id, name:x.t, p:pK(x.p), m:0})), ...hp.map(h => ({k:'habit', id:h.id, name:h.name, p:pK(h.p), m:toMin(h.time)}))]
+    .sort((a, b) => PRI[a.p].n - PRI[b.p].n || (a.k === b.k ? a.m - b.m : a.k === 'task' ? -1 : 1))[0];
+  let foot;
+  if (prioF) foot = `<p class="sema-note">${tL(`Viendo solo lo que está en ${prC(prioF).toLowerCase()}.`, `Showing only ${prC(prioF).toLowerCase()} items.`)} <button class="link" data-act="sema-f" data-p="">${tL('Ver todo', 'Show all')}</button></p>`;
+  else if (top) foot = `<div class="sema-top pr-${top.p}"><i class="pd"></i><div><p class="muted small">${top.p === 'r' ? tL('Empieza por lo rojo', 'Start with the red one') : tL('Lo siguiente más importante', 'Next most important')}</p><p class="sema-t">${esc(top.name)}</p></div>${top.k === 'task' ? `<button class="btn small" data-act="focus-on" data-id="${top.id}">${ic('play', 15)} ${tL('Enfocarme', 'Focus')}</button>` : `<button class="btn small ghost" data-act="habit-toggle" data-id="${top.id}">${ic('check', 15)} ${tL('Ya lo hice', 'Done')}</button>`}</div>`;
+  else if (S.habits.length || (S.tasks || []).length) foot = `<p class="sema-note">${tL('Todo lo de hoy está hecho. ¡Bien!', 'Everything for today is done. Nice!')}</p>`;
+  else foot = `<p class="sema-note">${tL('Cuando crees hábitos y pendientes, dales un color: rojo lo urgente, amarillo lo importante y verde lo que puede esperar.', 'When you create habits and to-dos, give them a color: red for urgent, yellow for important, green for what can wait.')}</p>`;
+  return `<section class="card sema-card" id="sema" aria-label="${tL('Semáforo de prioridades', 'Priority traffic light')}">
+    <div class="sec-head"><h2 class="h2">${tL('Tu semáforo de hoy', 'Your traffic light today')}</h2><button class="link" data-act="sema-help">${tL('¿Cómo funciona?', 'How it works')}</button></div>
+    <div class="sema" role="group" aria-label="${tL('Ver por prioridad', 'Filter by priority')}">${['r', 'y', 'g'].map(p => `<button class="sema-chip pr-${p}" data-act="sema-f" data-p="${p}" aria-pressed="${prioF === p}"><span class="sc-top"><i class="pd"></i><b>${cnt(p)}</b></span><span class="sc-l">${prL(p)}</span></button>`).join('')}</div>
+    ${foot}
+  </section>`;
+}
+function semaSheet() {
+  const rows = [['r', 'Lo que tiene fecha hoy o desbloquea lo demás. Hazlo primero, de preferencia en tu primer pomodoro.', 'What’s due today or unblocks everything else. Do it first, ideally in your first pomodoro.'],
+    ['y', 'Te acerca a tus metas, pero no pasa nada si espera unas horas. Agéndalo para hoy.', 'Moves you toward your goals, but it’s fine if it waits a few hours. Schedule it for today.'],
+    ['g', 'Suma, pero no es indispensable. Hazlo si te sobra tiempo, pide ayuda o muévelo a mañana.', 'Nice to have, not essential. Do it if there’s time, ask for help, or move it to tomorrow.']];
+  openSheet(`<h3 class="h2">${tL('Tu semáforo de prioridades', 'Your priority traffic light')}</h3>
+    <p class="muted">${tL('Dale un color a cada hábito y pendiente. Así ves de un vistazo qué va primero y qué puede esperar.', 'Give each habit and to-do a color. You’ll see at a glance what comes first and what can wait.')}</p>
+    <div class="sema-help">${rows.map(([p, es, en]) => `<div class="sh-row pr-${p}"><i class="pd"></i><div><b>${prC(p)} · ${prL(p)}</b><p>${tL(es, en)}</p></div></div>`).join('')}</div>
+    <p class="label">${tL('Cómo usarlo', 'How to use it')}</p>
+    <ul class="sema-tips"><li>${tL('No más de 3 cosas en rojo al día: si todo es urgente, nada lo es.', 'No more than 3 red items a day: if everything is urgent, nothing is.')}</li><li>${tL('Haz cada pendiente rojo en un pomodoro: toca «Enfocarme» y Nubi cuida el tiempo.', 'Do each red to-do in a pomodoro: tap “Focus” and Nubi keeps time.')}</li><li>${tL('Toca el punto de color de un pendiente para cambiarlo. En un hábito, usa sus tres puntos.', 'Tap a to-do’s color dot to change it. For a habit, use its three dots.')}</li><li>${tL('Al final del día, revisa si algo amarillo ya se volvió rojo.', 'At the end of the day, check whether anything yellow has turned red.')}</li></ul>
+    <button class="btn full" data-act="sheet-close">${tL('Entendido', 'Got it')}</button>`);
+}
+/* the to-do this pomodoro is for: the one picked, else the most urgent open one */
+function focusTask() {
+  if (S.pomo.task === 'free') return null;
+  const open = (S.tasks || []).filter(x => !x.done);
+  return open.find(x => x.id === S.pomo.task) || byPrio(open)[0] || null;
+}
+function pomoTaskRow() {
+  const ft = focusTask();
+  if (!(S.tasks || []).some(x => !x.done)) return `<button class="pomo-task" data-act="qa-task"><span class="pt-b"><small>${tL('En este bloque', 'In this block')}</small><span class="pt-n">${tL('Agrega un pendiente para enfocarte en él', 'Add a to-do to focus on')}</span></span>${ic('plus', 16)}</button>`;
+  return `<button class="pomo-task ${ft ? 'pr-' + pK(ft.p) : ''}" data-act="pomo-pick">${ft ? '<i class="pd"></i>' : ''}<span class="pt-b"><small>${tL('En este bloque', 'In this block')}</small><span class="pt-n">${ft ? esc(ft.t) : tL('Enfoque libre', 'Free focus')}</span></span>${ic('chevron', 16)}</button>`;
+}
+function pomoPickSheet() {
+  const open = byPrio((S.tasks || []).filter(x => !x.done)), cur = focusTask();
+  openSheet(`<h3 class="h2">${tL('¿En qué te vas a enfocar?', 'What will you focus on?')}</h3>
+    <p class="muted">${tL('Elige un pendiente para este bloque de 25 minutos. Lo rojo va primero.', 'Pick a to-do for this 25-minute block. Red goes first.')}</p>
+    <div class="pick-list">${open.map(x => `<button class="pick-row pr-${pK(x.p)}" data-act="pomo-task-set" data-id="${x.id}" aria-pressed="${!!cur && cur.id === x.id}"><i class="pd"></i><span>${esc(x.t)}</span><small>${prL(x.p)}</small></button>`).join('')}
+      <button class="pick-row" data-act="pomo-task-set" data-id="free" aria-pressed="${!cur}"><span>${tL('Enfoque libre, sin pendiente', 'Free focus, no to-do')}</span></button></div>`);
+}
 function focusCard() {
   const p = S.pomo, l = pomoLeft(), tot = p.total || PMODES[p.mode].min*60;
   return `<section class="focus" aria-label="Temporizador pomodoro">
     <div class="focus-head"><div><p class="eyebrow">Temporizador</p><h2 class="h2">Pomodoro</h2></div>
       <button class="icon-btn hero" data-act="sound" aria-label="${S.settings.sound ? 'Silenciar sonidos' : 'Activar sonidos'}">${ic(S.settings.sound ? 'sound' : 'mute', 18)}</button></div>
     <div class="seg" role="tablist" aria-label="Modo">${Object.entries(PMODES).map(([k, m]) => `<button role="tab" aria-selected="${p.mode === k}" data-act="pomo-mode" data-mode="${k}">${m.short}</button>`).join('')}</div>
+    ${pomoTaskRow()}
     <div class="pomo-ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="96" class="trk"/><circle id="pomo-ring" cx="110" cy="110" r="96" class="prg ${p.mode}" stroke-dasharray="${PC}" stroke-dashoffset="${PC * (1 - l / tot)}" transform="rotate(-90 110 110)"/></svg>
       <div class="pomo-c"><span class="pomo-time" id="pomo-time" role="timer">${fmt(l)}</span><span class="pomo-label">${PMODES[p.mode].label}</span>
       <span class="pomo-dots" aria-label="${p.set || 0} de 4 pomodoros de la serie">${[0,1,2,3].map(i => `<i class="${i < (p.set || 0) ? 'on' : ''}"></i>`).join('')}</span></div></div>
@@ -1841,10 +1949,10 @@ function focusCard() {
 }
 function habitRow(h) {
   const c = CATS[h.cat] || CATS.salud, st = h.state;
-  return `<div class="habit ${st || ''}" data-hid="${h.id}" style="--cat:${c.color}">
+  return `<div class="habit pr-${pK(h.p)} ${st || ''}" data-hid="${h.id}" style="--cat:${c.color}">
     <button class="check" data-act="habit-toggle" data-id="${h.id}" aria-pressed="${st === 'done'}" aria-label="${st === 'done' ? 'Desmarcar' : st === 'missed' ? 'Quitar motivo de' : 'Marcar como hecho'}: ${esc(h.name)}">${ic(st === 'missed' ? 'x' : 'check', 18)}</button>
     <div class="h-body"><p class="h-name">${esc(h.name)}</p>
-      <p class="h-meta"><span>${h.time}</span><span class="cat-tag">${c.label}</span>${h.streak ? `<span class="streak">${ic('flame', 13)} ${h.streak}</span>` : ''}${st === 'missed' ? `<span class="reason">${REASONS[h.reason]}</span>` : ''}</p></div>
+      <p class="h-meta"><span>${h.time}</span><span class="cat-tag">${c.label}</span><span class="prio-tag"><i class="pd"></i>${prL(h.p)}</span>${h.streak ? `<span class="streak">${ic('flame', 13)} ${h.streak}</span>` : ''}${st === 'missed' ? `<span class="reason">${REASONS[h.reason]}</span>` : ''}</p></div>
     <button class="more" data-act="habit-more" data-id="${h.id}" aria-label="Opciones de ${esc(h.name)}">${ic('dots', 18)}</button>
   </div>`;
 }
@@ -1860,8 +1968,10 @@ function nextSteps() {
   if (nh) L.push({ic:'check', t:nh.name, d:`Tu siguiente hábito, a las ${nh.time}. ¿Ya lo hiciste?`, b:'Ya lo hice', act:'habit-toggle', id:nh.id});
   const want = Math.min(8, Math.max(1, Math.round((m - 420) / 90)));
   if (S.water < 8 && S.water < want) L.push({ic:'drop', t:`Llevas ${S.water} de 8 vasos de agua`, d:'Un vaso ahora te ayuda a concentrarte mejor.', b:'Tomé uno', act:'qa-water'});
-  const tk = (S.tasks || []).find(x => !x.done);
-  if (tk) L.push({ic:'star', t:tk.t, d:'Este pendiente sigue abierto. ¿Ya quedó?', b:'Listo', act:'task-toggle', id:tk.id});
+  const lt = S.pomo.lastTask && (S.tasks || []).find(x => x.id === S.pomo.lastTask && !x.done);
+  if (lt) L.unshift({ic:'star', t:lt.t, d:tL('Le dedicaste un pomodoro. ¿Ya quedó?', 'You gave it a pomodoro. Is it done?'), b:tL('Ya quedó', 'It’s done'), act:'task-toggle', id:lt.id});
+  const tk = byPrio((S.tasks || []).filter(x => !x.done))[0];
+  if (tk && tk !== lt) L.push({ic:'star', t:tk.t, d:pK(tk.p) === 'r' ? tL('Está en rojo: es lo más importante de hoy. ¿Ya quedó?', 'It’s red: the most important thing today. Is it done?') : 'Este pendiente sigue abierto. ¿Ya quedó?', b:'Listo', act:'task-toggle', id:tk.id});
   if (S.pomo.today < 2 && !S.pomo.running) L.push({ic:'clock', t:'Un bloque de enfoque', d:'25 minutos sin distracciones. Yo te aviso al terminar.', b:'Empezar pomodoro', act:'qa-pomo'});
   L.push({ic:'wind', t:'Respira un minuto', d:'Una pausa corta baja el estrés y te ayuda a seguir.', b:'Respirar', act:'breathe'});
   return L;
@@ -2061,7 +2171,7 @@ function nubi(ev, d = {}) {
                  : tL(`Serie ${d.k} de ${e.sets}. Respira, descansamos 60 segundos.`, `Set ${d.k} of ${e.sets}. Breathe, we rest for 60 seconds.`); break; }
     case 'restEnd': clip = 'cheer'; line = pickL([['¡Se acabó el descanso! Siguiente serie, tú puedes.', 'Rest is over! Next set, you can do it.'], ['¡Arriba! Otra serie y vamos por más.', 'Up we go! One more set.']]); break;
     case 'walk': clip = 'wave'; line = tL(`¡A caminar ${d.min} minutos! Yo llevo el tiempo.`, `Let's walk for ${d.min} minutes! I'll keep time.`); break;
-    case 'pomoStart': clip = 'nod'; line = pickL([['Modo enfoque activado. Yo cuido el tiempo.', "Focus mode on. I'll watch the clock."], ['25 minutos solo para lo importante. ¡Vamos!', "25 minutes just for what matters. Let's go!"], ['Celular lejos y a darle. Te aviso al terminar.', "Phone away and go for it. I'll tell you when it's over."]]); break;
+    case 'pomoStart': clip = 'nod'; line = focusTask() ? tL(`25 minutos solo para “${focusTask().t}”. Yo cuido el tiempo.`, `25 minutes just for “${focusTask().t}”. I’ll watch the clock.`) : pickL([['Modo enfoque activado. Yo cuido el tiempo.', "Focus mode on. I'll watch the clock."], ['25 minutos solo para lo importante. ¡Vamos!', "25 minutes just for what matters. Let's go!"], ['Celular lejos y a darle. Te aviso al terminar.', "Phone away and go for it. I'll tell you when it's over."]]); break;
     case 'pomoDone': clip = 'clap'; pts = 1;
       line = d.long ? tL('¡4 pomodoros! Tómate 15 minutos, te lo ganaste.', '4 pomodoros! Take 15 minutes, you earned it.')
                     : tL(`¡Pomodoro terminado! Llevas ${S.pomo.today} hoy. Descansa 5 minutos y estírate.`, `Pomodoro done! ${S.pomo.today} today. Rest 5 minutes and stretch.`); break;
@@ -2602,6 +2712,14 @@ const A = {
     save(); rerender();
   },
   'task-del': t => { S.tasks = S.tasks.filter(k => k.id !== t.dataset.id); save(); rerender(); },
+  'task-prio': t => { const x = S.tasks.find(k => k.id === t.dataset.id); if (!x) return; x.p = {r:'y', y:'g', g:'r'}[pK(x.p)]; save(); rerender(); toast(tL(`Prioridad: ${prC(x.p)} · ${prL(x.p)}`, `Priority: ${prC(x.p)} · ${prL(x.p)}`)); },
+  'prio-pick': t => { const g = t.closest('.prio-pick'); if (!g) return; g.dataset.val = t.dataset.p; g.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-checked', String(b === t))); if (g.id === 'task-prio') newP = t.dataset.p; },
+  'habit-prio': t => { const h = S.habits.find(x => x.id === t.dataset.id); if (!h) return; h.p = pK(t.dataset.p); save(); rerender(); habitSheet(h.id); toast(tL(`Prioridad: ${prC(h.p)} · ${prL(h.p)}`, `Priority: ${prC(h.p)} · ${prL(h.p)}`)); },
+  'sema-f': t => { const p = t.dataset.p || null; prioF = p && prioF !== p ? p : null; rerender(); },
+  'sema-help': () => semaSheet(),
+  'focus-on': t => { const x = (S.tasks || []).find(k => k.id === t.dataset.id && !k.done); if (!x) return; S.pomo.task = x.id; if (S.pomo.mode !== 'focus') setMode('focus'); if (!S.pomo.running) pomoToggle(); else save(); rerender(); goScroll('inicio', '.focus'); },
+  'pomo-pick': () => pomoPickSheet(),
+  'pomo-task-set': t => { S.pomo.task = t.dataset.id; save(); closeSheet(); rerender(); const ft = focusTask(); toast(ft ? tL(`En este bloque: ${ft.t}`, `In this block: ${ft.t}`) : tL('Enfoque libre.', 'Free focus.')); },
   'test-reminder': () => testReminder(),
   'notif-close': () => hideNotif(),
   'notif-done': () => { hideNotif(); if (notifHabit) { const was = current; toggleHabit(notifHabit, null); if (was !== 'inicio') toast('Hábito cumplido. ¡Bien!'); } },
@@ -2762,7 +2880,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'chat-form') { if (chatBusy) { chatCtl && chatCtl.abort(); return; } const i = $('#chat-in'); const v = i.value; i.value = ''; sendChat(v); }
   if (e.target.id === 'task-form') {
     const i = $('#task-in'), v = i.value.trim(); if (!v) return;
-    S.tasks.push({id:'t' + Date.now(), t:v, done:false}); S.tasksDone = false; save(); rerender(); SND.check(); nubi('taskAdd', {t:v});
+    S.tasks.push({id:'t' + Date.now(), t:v, done:false, p:pK(($('#task-prio') || {dataset:{}}).dataset.val)}); newP = 'y'; S.tasksDone = false; save(); rerender(); SND.check(); nubi('taskAdd', {t:v});
     setTimeout(() => { const n = $('#task-in'); n && n.focus({preventScroll:true}); }, 30); return;
   }
   if (e.target.id === 'coach-form') {
@@ -3936,7 +4054,7 @@ function planItems() {
   it.push({t:'18:30', k:'workout', label:tL('Rutina: fuerza tren inferior (40 min)', 'Workout: lower-body strength (40 min)'), done:!!S.workoutDone, ic:'train'});
   ['09:30', '11:30'].forEach((t, i) => it.push({t, k:'pomo', label:tL(`Bloque de enfoque ${i + 1} (25 min)`, `Focus block ${i + 1} (25 min)`), done:S.pomo.today > i, ic:'clock'}));
   const slots = ['10:15', '12:30', '16:00', '17:15', '19:45', '20:15'];
-  (S.tasks || []).forEach((x, i) => it.push({t:slots[i % slots.length], k:'task', id:x.id, label:x.t, done:x.done, ic:'star'}));
+  byPrio(S.tasks || []).forEach((x, i) => it.push({t:slots[i % slots.length], k:'task', id:x.id, label:x.t, done:x.done, ic:'star'}));
   return it.sort((a, b) => toMin(a.t) - toMin(b.t));
 }
 
@@ -3945,8 +4063,8 @@ let asstTab = 'chat', asstBusy = false;
 function overview() {
   const r = calc();
   return {fecha:dateLabel(), hora:nowHM(), nombre:S.name, nivel:level(), xp:S.xp, monedas:S.coins, racha:S.streak, cofres:S.chests || 0,
-    habitos:S.habits.map(h => ({nombre:h.name, hora:h.time, estado:h.state || 'pendiente', racha:h.streak})),
-    pendientes:(S.tasks || []).map(t => ({texto:t.t, hecho:t.done})),
+    habitos:S.habits.map(h => ({nombre:h.name, hora:h.time, estado:h.state || 'pendiente', racha:h.streak, prioridad:PRI[pK(h.p)].es})),
+    pendientes:byPrio(S.tasks || []).map(t => ({texto:t.t, hecho:t.done, prioridad:PRI[pK(t.p)].es})),
     metas:S.goals.map(g => ({nombre:g.name, avance:`${g.cur}/${g.target} ${g.unit}`, para:g.due})),
     agua:`${S.water}/8`, comidas:MEALS.map(m => ({comida:m.name, hora:m.time, comido:!!S.eaten[m.id], kcal:mealTot(m).k})), escaneado_hoy:scanToday().map(x => ({comida:x.name, hora:x.at, kcal:Math.round(sv(x, 'kcal')), proteina_g:Math.round(sv(x, 'p')), azucar_g:sv(x, 'sug') == null ? null : Math.round(sv(x, 'sug'))})), meta_kcal:r ? r.target : null,
     rutina:{series:`${setsDone()}/${setsTotal}`, ejercicios:EXS.map(e => e.n)}, pomodoros_hoy:S.pomo.today,
@@ -3959,6 +4077,7 @@ const ASST_RULES = () => `Eres Nubi, la mascota nube y asistente personal de la 
 Ayudas a organizar el día, la semana y el mes: hábitos, pendientes, entrenamiento, nutrición, enfoque (pomodoro) y metas.
 - Usa las herramientas para crear o completar pendientes y hábitos, registrar agua o iniciar un pomodoro cuando la persona lo pida. Después confirma en una frase lo que hiciste.
 - Para planear el día, ordena por hora usando sus hábitos, comidas, rutina y pendientes, y propone bloques de enfoque.
+- Prioridades con semáforo: rojo = urgente (va primero), amarillo = importante (hoy), verde = puede esperar. Al planear o sugerir, empieza por lo rojo y propone un pomodoro para cada pendiente en rojo.
 - Para resúmenes semanales o mensuales usa los datos que recibes: celebra lo logrado y da 2 o 3 sugerencias concretas.
 - Motiva mencionando la recompensa más cercana (misión, nivel, cofre o reto semanal) cuando venga al caso.
 - Nutrición y entreno: sugerencias generales y seguras basadas en su plan; nada de dietas extremas ni diagnósticos.
@@ -3969,9 +4088,9 @@ function asstTools(acts) {
   const T = (name, description, props, req, fn) => ({name, description, inputSchema:{type:'object', properties:props, required:req}, execute:async inp => { const r = fn(inp || {}); save(); return r; }});
   return [
     T('get_overview', 'Lee los datos actuales del usuario: hábitos, pendientes, metas, agua, comidas, entreno, pomodoros, ánimo, misiones, semana y mes.', {}, [], () => overview()),
-    T('add_task', 'Agrega un pendiente a la lista del usuario.', {text:{type:'string', description:'Texto corto del pendiente'}}, ['text'], ({text}) => { const t = String(text).slice(0, 60); S.tasks.push({id:'t' + Date.now() + Math.random().toString(36).slice(2, 5), t, done:false}); S.tasksDone = false; acts.push(tL(`Pendiente agregado: ${t}`, `To-do added: ${t}`)); return {ok:true}; }),
+    T('add_task', 'Agrega un pendiente a la lista del usuario.', {text:{type:'string', description:'Texto corto del pendiente'}, priority:{type:'string', enum:['urgente', 'importante', 'puede_esperar'], description:'Color del semáforo: urgente (rojo), importante (amarillo) o puede_esperar (verde). Si la persona no lo dice, importante.'}}, ['text'], ({text, priority}) => { const t = String(text).slice(0, 60); S.tasks.push({id:'t' + Date.now() + Math.random().toString(36).slice(2, 5), t, done:false, p:{urgente:'r', importante:'y', puede_esperar:'g'}[priority] || 'y'}); S.tasksDone = false; acts.push(tL(`Pendiente agregado: ${t}`, `To-do added: ${t}`)); return {ok:true}; }),
     T('complete_task', 'Marca como hecho un pendiente, buscándolo por su texto.', {text:{type:'string'}}, ['text'], ({text}) => { const x = findBy(S.tasks, 't', text); if (!x) return {ok:false, error:'no encontrado'}; if (!x.done) { x.done = true; addXP(5); acts.push(tL(`Pendiente hecho: ${x.t}`, `To-do done: ${x.t}`)); } return {ok:true}; }),
-    T('add_habit', 'Crea un hábito diario nuevo con su hora de aviso.', {name:{type:'string'}, time:{type:'string', description:'Hora HH:MM'}, area:{type:'string', enum:Object.keys(CATS)}}, ['name'], ({name, time, area}) => { const n = String(name).slice(0, 60); S.habits.push({id:'h' + Date.now(), name:n, time:/^\d{2}:\d{2}$/.test(time || '') ? time : '18:00', cat:CATS[area] ? area : 'salud', streak:0, state:null}); acts.push(tL(`Hábito creado: ${n}`, `Habit created: ${n}`)); return {ok:true}; }),
+    T('add_habit', 'Crea un hábito diario nuevo con su hora de aviso.', {name:{type:'string'}, time:{type:'string', description:'Hora HH:MM'}, area:{type:'string', enum:Object.keys(CATS)}}, ['name'], ({name, time, area}) => { const n = String(name).slice(0, 60); S.habits.push({id:'h' + Date.now(), name:n, time:/^\d{2}:\d{2}$/.test(time || '') ? time : '18:00', cat:CATS[area] ? area : 'salud', streak:0, state:null, p:'y'}); acts.push(tL(`Hábito creado: ${n}`, `Habit created: ${n}`)); return {ok:true}; }),
     T('complete_habit', 'Marca un hábito de hoy como cumplido, buscándolo por su nombre.', {name:{type:'string'}}, ['name'], ({name}) => { const h = findBy(S.habits, 'name', name); if (!h) return {ok:false, error:'no encontrado'}; if (h.state !== 'done') { h.state = 'done'; h.streak++; addXP(10); acts.push(tL(`Hábito cumplido: ${h.name}`, `Habit done: ${h.name}`)); } return {ok:true}; }),
     T('log_water', 'Registra vasos de agua tomados hoy.', {glasses:{type:'number'}}, ['glasses'], ({glasses}) => { S.water = Math.min(8, S.water + Math.max(1, Math.round(glasses || 1))); acts.push(tL(`Agua: ${S.water} de 8 vasos`, `Water: ${S.water} of 8 glasses`)); return {ok:true, agua:S.water}; }),
     T('start_pomodoro', 'Inicia un pomodoro de enfoque de 25 minutos.', {}, [], () => { if (!S.pomo.running) { if (S.pomo.mode !== 'focus') setMode('focus'); pomoToggle(); } acts.push(tL('Pomodoro iniciado', 'Pomodoro started')); return {ok:true}; }),
@@ -3986,7 +4105,7 @@ function planText() {
 function tasksText() {
   const open = (S.tasks || []).filter(x => !x.done);
   if (!open.length) return tL('No tienes pendientes abiertos. ¿Agregamos alguno? Escribe "agrega: …".', 'No open to-dos. Want to add one? Type "add: …".');
-  return tL('Te sugiero este orden (lo más rápido primero para ganar impulso):', 'I suggest this order (quickest first to build momentum):') + '\n' + bullets(open.slice().sort((a, b) => a.t.length - b.t.length).map((x, i) => `${i + 1}. ${x.t}`)) + '\n' + tL('Haz el primero en un pomodoro y cuenta como misión.', 'Do the first one in a pomodoro and it counts toward a mission.');
+  return tL('Te sugiero este orden, según tu semáforo (lo rojo primero):', 'I suggest this order, by your traffic light (red first):') + '\n' + bullets(byPrio(open).map((x, i) => `${i + 1}. ${x.t} (${prL(x.p).toLowerCase()})`)) + '\n' + tL('Haz el primero en un pomodoro y cuenta como misión.', 'Do the first one in a pomodoro and it counts toward a mission.');
 }
 function weekText() {
   const w = weekStats();
@@ -4000,11 +4119,11 @@ function trainText() { const left = setsTotal - setsDone(); return left ? tL(`Ho
 function foodText() { const left = MEALS.filter(m => !S.eaten[m.id]), next = left.find(m => toMin(m.time) >= toMin(nowHM()) - 60) || left[left.length - 1]; const r = calc(); return next ? tL(`Tu siguiente comida es ${next.name.toLowerCase()} (${next.time}): ${next.items.map((o, i) => pick(next, i).n).join(', ')}. Tu meta es ${r ? nf(r.target) : '1,650'} kcal y vas en ${S.water} de 8 vasos de agua.`, `Your next meal is ${enT(next.name).toLowerCase()} (${next.time}): ${next.items.map((o, i) => enT(pick(next, i).n)).join(', ')}. Your target is ${r ? nf(r.target) : '1,650'} kcal and you're at ${S.water} of 8 glasses of water.`) : tL('¡Cumpliste tu plan de comidas de hoy! Si te da hambre, una fruta o yogur griego.', 'You completed today’s meal plan! If you get hungry, a fruit or Greek yogurt.'); }
 function asstDemo(text, acts) {
   const s = text.toLowerCase(); let m;
-  const addTask = t => { t = t.replace(/^(que|to|de)\s+/i, '').replace(/[.!¡]+$/, '').trim().slice(0, 60); if (!t) return null; S.tasks.push({id:'t' + Date.now(), t:t.charAt(0).toUpperCase() + t.slice(1), done:false}); S.tasksDone = false; acts.push(tL(`Pendiente agregado: ${t}`, `To-do added: ${t}`)); return t; };
+  const addTask = t => { t = t.replace(/^(que|to|de)\s+/i, '').replace(/[.!¡]+$/, '').trim().slice(0, 60); if (!t) return null; S.tasks.push({id:'t' + Date.now(), t:t.charAt(0).toUpperCase() + t.slice(1), done:false, p:/urgent|ya mismo|sin falta|asap/i.test(text) ? 'r' : /puede esperar|cuando pueda|sin prisa|can wait|whenever/i.test(text) ? 'g' : 'y'}); S.tasksDone = false; acts.push(tL(`Pendiente agregado: ${t}`, `To-do added: ${t}`)); return t; };
   if (/h[aá]bito|habit/.test(s) && /(agrega|añade|crea|nuevo|add|new|create)/.test(s)) {
     const tm = text.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i); let hh = tm ? +tm[1] : 18; if (tm && /pm/i.test(tm[3] || '') && hh < 12) hh += 12;
     const time = `${pad(hh)}:${tm && tm[2] ? tm[2] : '00'}`, name = (text.split(/[:]/)[1] || text.replace(/.*h[aá]bito( de| para)?|.*habit( to| of)?/i, '')).replace(/\s*(a las|at)\s*\d.*$/i, '').trim().slice(0, 60);
-    if (name) { S.habits.push({id:'h' + Date.now(), name:name.charAt(0).toUpperCase() + name.slice(1), time, cat:'salud', streak:0, state:null}); acts.push(tL(`Hábito creado: ${name} (${time})`, `Habit created: ${name} (${time})`)); return tL(`¡Listo! Creé el hábito "${name}" y te aviso a las ${time}. Empieza con una versión mini y lo celebramos juntos.`, `Done! I created the habit "${name}" and I'll remind you at ${time}. Start with a mini version and we'll celebrate together.`); }
+    if (name) { S.habits.push({id:'h' + Date.now(), name:name.charAt(0).toUpperCase() + name.slice(1), time, cat:'salud', streak:0, state:null, p:'y'}); acts.push(tL(`Hábito creado: ${name} (${time})`, `Habit created: ${name} (${time})`)); return tL(`¡Listo! Creé el hábito "${name}" y te aviso a las ${time}. Empieza con una versión mini y lo celebramos juntos.`, `Done! I created the habit "${name}" and I'll remind you at ${time}. Start with a mini version and we'll celebrate together.`); }
   }
   if ((m = text.match(/(?:agrega|añade|anota|apunta|add|note)\b(?:\s+(?:una|un|la|el|a|an))?(?:\s+(?:tarea|pendiente|task|to-?do))?\s*[:,-]?\s*(.+)/i))) { const t = addTask(m[1]); if (t) return tL(`Listo, agregué "${t}" a tus pendientes. ¿Lo hacemos en tu siguiente bloque de enfoque?`, `Done, I added "${t}" to your to-dos. Shall we do it in your next focus block?`); }
   if ((m = text.match(/(?:recu[eé]rdame|remind me)(?:\s+(?:que|to))?\s+(.+)/i))) { const t = addTask(m[1]); if (t) return tL(`Anotado: "${t}". Te lo recuerdo en tu plan de hoy.`, `Noted: "${t}". It's in today's plan.`); }
