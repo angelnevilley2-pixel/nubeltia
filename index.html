@@ -1067,6 +1067,14 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
 .mo-say{margin:0;color:var(--ink);max-width:32ch}
 .mo-say:empty{display:none}
 @media (prefers-reduced-motion:reduce){.mo-guide{transition:none}}
+/* video de la técnica (overlay) */
+.vidov{position:absolute;inset:0;z-index:64;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));color:var(--ink);overflow-y:auto;
+  background:radial-gradient(90% 55% at 50% 18%,rgba(57,225,255,.1),transparent 70%),#04051a}
+.vidov[hidden]{display:none}
+.vid-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;width:100%;max-width:560px;margin:0 auto}
+.vid-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(57,225,255,.22);box-shadow:0 0 24px rgba(57,225,255,.12)}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid-note{color:var(--muted);font-size:13.5px;text-align:center;margin:0}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -1118,6 +1126,7 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
       <p class="notif-watch" id="notif-watch"></p>
     </div>
     <div class="medov" id="medov" hidden role="dialog" aria-modal="true" aria-label="Meditación"></div>
+    <div class="vidov" id="vidov" hidden role="dialog" aria-modal="true" aria-label="Video de la técnica"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="pbub" id="pbub" role="status" aria-live="polite"></div>
     <div class="backdrop" id="backdrop" data-act="sheet-close"></div>
@@ -1405,6 +1414,9 @@ const EXS = [
   {id:'e4', n:'Puente de glúteo', sets:3, reps:'15 repeticiones', kg:10, m:'Glúteo'},
   {id:'e5', n:'Plancha', sets:3, reps:'40 segundos', kg:null, m:'Abdomen'},
 ];
+/* Video de ejemplo de YouTube por ejercicio (solo el id; no se sube ningún archivo al repositorio).
+   Aquí el ejemplo es un tutorial de sentadilla goblet; cambia el id para usar otro video. */
+const EX_VIDEO = {default:'6mf0oa2GGUc'};
 const PLAN = [['Fuerza','Fuerza · tren inferior'],['Caminar','Caminata de 30 min'],['Fuerza','Fuerza · tren superior'],['Movilidad','Movilidad 20 min'],['Fuerza','Fuerza · cuerpo completo'],['Caminar','Caminata de 45 min'],['Descanso','Descanso']];
 /* priority traffic light (semáforo) */
 const PRI = {r:{n:1, es:'Urgente', en:'Urgent', c:'Rojo', ce:'Red'}, y:{n:2, es:'Importante', en:'Important', c:'Amarillo', ce:'Yellow'}, g:{n:3, es:'Puede esperar', en:'Can wait', c:'Verde', ce:'Green'}};
@@ -2500,11 +2512,24 @@ function exRow(e) {
   const w = S.weights[e.id] ?? e.kg;
   return `<article class="ex ${all ? 'done' : ''}" id="ex-${e.id}">
     <div class="ex-top"><span class="ico">${ic(all ? 'check' : 'train', 20)}</span><div class="ex-info"><h3>${e.n}</h3><p class="muted small">${e.sets} series × ${e.reps} · ${e.m}</p></div>
-      <button class="icon-btn" data-act="ex-video" aria-label="Ver la técnica de ${e.n}">${ic('video', 18)}</button></div>
+      <button class="icon-btn" data-act="ex-video" data-ex="${e.id}" aria-label="Ver la técnica de ${e.n}">${ic('video', 18)}</button></div>
     <div class="ex-bottom"><div class="sets" role="group" aria-label="Series">${done.map((d, k) => `<button class="set ${d ? 'on' : ''}" data-act="set" data-ex="${e.id}" data-k="${k + 1}" aria-pressed="${d}" aria-label="Serie ${k + 1}">${d ? ic('check', 16).replace('class="ic"', 'class="ic" style="margin:auto"') : k + 1}</button>`).join('')}</div>
       ${e.kg !== null ? `<label class="kg" for="kg-${e.id}">Peso <input id="kg-${e.id}" type="number" inputmode="decimal" min="0" step="0.5" value="${w}" data-kg="${e.id}"> kg</label>` : ''}</div>
   </article>`;
 }
+/* overlay del video de la técnica: reproductor de YouTube dentro de la app (sin archivos en el repositorio) */
+function exVideoOpen(id) {
+  const e = EXS.find(x => x.id === id) || EXS[0]; if (!e) return;
+  const yt = EX_VIDEO[e.id] || EX_VIDEO.default, ov = $('#vidov');
+  ov.innerHTML = `<div class="mo-top"><button class="icon-btn" data-act="vid-close" aria-label="${tL('Cerrar', 'Close')}">${ic('x', 18)}</button><h2 class="h2">${esc(e.n)}</h2><span class="sp"></span></div>
+    <div class="vid-body">
+      <div class="vid-frame"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&modestbranding=1&playsinline=1" title="${esc(e.n)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+      <p class="vid-note">${tL('Video de ejemplo para ver la técnica.', 'Sample video to see the technique.')}</p>
+      <a class="btn full ghost" href="https://www.youtube.com/watch?v=${yt}" target="_blank" rel="noopener">${ic('link', 16)} ${tL('Abrir en YouTube', 'Open on YouTube')}</a>
+    </div>`;
+  ov.hidden = false; ov.scrollTop = 0; SFX.open();
+}
+function exVideoClose() { const ov = $('#vidov'); if (!ov || ov.hidden) return; ov.hidden = true; ov.innerHTML = ''; SFX.close(); }
 function walkBlock() {
   const w = S.walk;
   if (w.total > 0) return `<div class="walk-run"><div style="display:flex;align-items:baseline;justify-content:space-between"><span class="walk-time" id="walk-time" role="timer">${fmt(walkLeft())}</span><span class="muted small">Caminata de ${w.min} min</span></div>
@@ -2777,7 +2802,8 @@ const A = {
     else { restEnd = Date.now() + 60000; updateRest(60); }
   },
   'rest-skip': () => { restEnd = 0; updateRest(0); },
-  'ex-video': () => toast('Aquí irá el video corto de la técnica.'),
+  'ex-video': t => exVideoOpen(t.dataset.ex),
+  'vid-close': () => exVideoClose(),
   'badge': t => { const b = BADGES.find(x => x.id === t.dataset.id); toast(`${b.name}: ${b.desc}${S.badges[b.id] ? '' : ' (pendiente)'}`); },
   'dev': t => {
     const d = DEVICES.find(x => x.id === t.dataset.id); if (!d) return;
@@ -2895,6 +2921,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (!$('#vidov').hidden) { exVideoClose(); return; }
   if (!$('#medov').hidden) { if (medRun && medRun.phase === 'run') medFinish(false); else medClose(); return; }
   if (!$('#tour').hidden) { endTour(); return; }
   if ($('#chestov').classList.contains('show')) { closeChest(); return; }
@@ -3052,7 +3079,7 @@ const EN = {
 '¡Meta de pasos cumplida!':'Step goal reached!','Caminata guiada':'Guided walk','Te avisa al terminar':'Alerts you when done','Rutina de hoy':'Today’s workout',
 'Fuerza · tren inferior · 40 min · mancuernas. Toca cada serie al terminarla y empieza un descanso de 60 s.':'Strength · lower body · 40 min · dumbbells. Tap each set when you finish it to start a 60 s rest.',
 'Descanso':'Rest','Fuerza':'Strength','Caminar':'Walk','Movilidad':'Mobility','Fuerza · tren inferior':'Strength · lower body','Fuerza · tren superior':'Strength · upper body',
-'Movilidad 20 min':'Mobility 20 min','Fuerza · cuerpo completo':'Strength · full body','Aquí irá el video corto de la técnica.':'A short technique video will go here.',
+'Movilidad 20 min':'Mobility 20 min','Fuerza · cuerpo completo':'Strength · full body','Aquí irá el video corto de la técnica.':'A short technique video will go here.','Video de la técnica':'Technique video',
 // profile
 'Tu nombre':'Your name','Gratis':'Free','Planes':'Plans','Pago mensual · MXN':'Monthly · MXN','Para empezar a crear hábitos.':'To start building habits.','Todo personalizado para ti.':'Everything tailored to you.',
 'Con un coach de nuestra consultoría.':'With a coach from our consultancy.','Más popular':'Most popular','Acompañamiento':'Coaching',
