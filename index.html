@@ -1094,7 +1094,7 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
       <span class="spacer"></span>
       <button class="tpill hrpill" id="hr-pill" data-act="live-open" hidden aria-label="Tu pulso en vivo"><span class="hp-heart"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.4-4.5-9.5-9.2C1 8.4 3.1 5 6.6 5c2.1 0 3.7 1.1 5.4 3.1C13.7 6.1 15.3 5 17.4 5c3.5 0 5.6 3.4 4.1 6.8C19.4 16.5 12 21 12 21z"/></svg></span><b data-live="hr">—</b></button>
       <button class="tpill" id="top-timer" data-act="top-timer" hidden></button>
-      <button class="xp" data-act="shop-open" aria-label="${tL('Tu nivel, monedas y la tienda de Nubi', 'Your level, coins and Nubi&apos;s shop')}"><div class="xp-part"><span class="lv" id="lv">7</span><span class="xp-label">${tL('Nivel', 'Level')}</span></div><span class="coin"></span><div class="xp-part"><span id="coin-txt">150</span><span class="xp-label">${tL('Monedas', 'Coins')}</span></div></button>
+      <button class="xp" data-act="shop-open" aria-label="Tu nivel, monedas y la tienda de Nubi"><div class="xp-part"><span class="lv" id="lv">7</span><span class="xp-label" id="lv-label">Nivel</span></div><span class="coin"></span><div class="xp-part"><span id="coin-txt">150</span><span class="xp-label" id="coin-label">Monedas</span></div></button>
       <button class="icon-btn lang-btn" data-act="lang" id="lang-btn" aria-label="Idioma / Language"></button>
       <button class="icon-btn" data-act="test-reminder" aria-label="Probar un recordatorio" id="bell-btn"></button>
     </header>
@@ -2597,6 +2597,8 @@ const TABS = [['inicio','Inicio','home'],['mental','Mental','mind'],['nutricion'
 const R = {inicio:renderInicio, mental:renderMental, nutricion:renderNutri, entreno:renderTrain, perfil:renderPerfil};
 function renderTop() {
   $('#lv').textContent = level();
+  const ll = $('#lv-label'); if (ll) { const t = tL('Nivel', 'Level'); if (ll.textContent !== t) ll.textContent = t; }
+  const cl = $('#coin-label'); if (cl) { const t = tL('Monedas', 'Coins'); if (cl.textContent !== t) cl.textContent = t; }
   const ct = $('#coin-txt'), v = nf(S.coins || 0);
   if (ct.textContent !== v) { ct.textContent = v; const x = $('.topbar .xp'); x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); }
   const cs = $('#coins-sheet'); if (cs) cs.textContent = v;
