@@ -1099,7 +1099,6 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
 </defs></svg>
 <div class="stage">
   <aside class="rail" aria-label="Sobre el prototipo">
-    <p class="eyebrow">Prototipo · Fase 1</p>
     <h2 class="rail-logo"><span class="nb-mark" aria-hidden="true"></span><span class="nb-word" role="img" aria-label="Nubeltia"></span></h2>
     <p>Hábitos, enfoque y bienestar en una sola app. Pruébala como si fuera tuya: marca hábitos, inicia un pomodoro, haz tu registro mental y habla con Nubi.</p>
     <div class="about" id="rail-about"></div>
@@ -2597,7 +2596,7 @@ function renderPerfil() {
       <ul>${p.f.map(x => `<li>${ic('check', 16)}<span>${x}</span></li>`).join('')}</ul>
       ${cur ? '' : `<button class="btn full ${p.p ? '' : 'ghost'}" data-act="plan" data-id="${p.id}">${p.p ? 'Elegir ' + p.n : 'Cambiar a Gratis'}</button>`}
     </article>`; }).join('')}</div>
-    <p class="muted small" style="margin-top:10px">Cancela cuando quieras. Precios de ejemplo para el prototipo.</p></section>
+    <p class="muted small" style="margin-top:10px">Cancela cuando quieras. Precios de ejemplo, pueden cambiar.</p></section>
   <section><div class="sec-head"><h2 class="h2">Logros</h2><span class="muted small">${un} de ${BADGES.length}</span></div>
     <div class="badges">${BADGES.map(b => { const on = !!S.badges[b.id]; return `<button class="badge ${on ? '' : 'locked'}" data-act="badge" data-id="${b.id}"><span class="medal">${ic(on ? b.icon : 'lock', 24)}</span>${b.name}</button>`; }).join('')}</div></section>
   ${aiCard()}
@@ -3100,7 +3099,7 @@ const EN = {
 'Todo lo del plan Gratis':'Everything in Free','Nubi sin límite de mensajes':'Unlimited Nubi messages','Plan de comidas personalizado':'Personalized meal plan','Rutinas completas y progreso':'Full workouts and progress',
 'Relojes y anillos conectados':'Connected watches and rings','Estadísticas de cada semana':'Weekly stats','Todo lo del plan Pro':'Everything in Pro','Coach de alto rendimiento asignado':'Dedicated high-performance coach',
 'Plan de comidas y entreno hecho por tu coach':'Meal and training plan made by your coach','Revisión de tu avance cada semana':'Weekly progress review','Mensajes directos con tu coach':'Direct messages with your coach',
-'Tu plan':'Your plan','MXN al mes':'MXN / month','para siempre':'forever','Cambiar a Gratis':'Switch to Free','Cancela cuando quieras. Precios de ejemplo para el prototipo.':'Cancel anytime. Sample prices for the prototype.',
+'Tu plan':'Your plan','MXN al mes':'MXN / month','para siempre':'forever','Cambiar a Gratis':'Switch to Free','Cancela cuando quieras. Precios de ejemplo, pueden cambiar.':'Cancel anytime. Sample prices may change.',
 'Cambiar al plan Gratis':'Switch to the Free plan','. Se renueva cada mes y puedes cancelar cuando quieras. En la app real se paga con App Store, Google Play o tarjeta en la web.':'. Renews monthly and you can cancel anytime. In the real app you pay through the App Store, Google Play or by card on the web.',
 'Pierdes las funciones de pago al terminar tu periodo actual.':'You lose paid features when your current period ends.','Prototipo: no se cobra nada.':'Prototype: nothing is charged.','Confirmar':'Confirm',
 'Cambiaste al plan Gratis.':'You switched to the Free plan.','Logros':'Badges',
@@ -6016,6 +6015,7 @@ if (P3 && P3.play && !P3._snd) { const p0 = P3.play; P3.play = (n, ...r) => { if
 $('#tabbar').innerHTML = TABS.map(([t, l, i]) => `<button class="tab" data-act="tab" data-tab="${t}"><span class="tp">${ic(i, 22)}</span>${l}</button>`).join('');
 $('#bell-btn').innerHTML = ic('bell', 19);
 fillRailAbout();
+if (DEV) { const rail = $('.rail'); if (rail) rail.insertAdjacentHTML('afterbegin', '<p class="eyebrow">Prototipo · Fase 1</p>'); }
 renderTop(); sizeFx(); window.addEventListener('resize', sizeFx);
 show(location.hash.slice(1) || 'inicio');
 setInterval(tick, 250);
