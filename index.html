@@ -1165,6 +1165,8 @@ const fmt = s => `${pad(Math.floor(s/60))}:${pad(s%60)}`;
 const nf = v => Math.round(v).toLocaleString('es-MX');
 const n1 = v => v.toLocaleString('es-MX', {minimumFractionDigits:1, maximumFractionDigits:1});
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Modo dev: los botones de demo y el bloque "Sobre este prototipo" solo se muestran con ?dev=1 en la URL. */
+const DEV = new URLSearchParams(location.search || '').get('dev') === '1';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- icons ---------- */
@@ -1967,7 +1969,7 @@ function focusCard() {
       <button class="round main" id="pomo-toggle" data-state="${p.running}" data-act="pomo-toggle" aria-label="${p.running ? 'Pausar' : 'Iniciar'}">${ic(p.running ? 'pause' : 'play', 28)}</button>
       <button class="round" data-act="pomo-skip" aria-label="Saltar a la siguiente fase">${ic('skip', 22)}</button>
     </div>
-    <p class="pomo-foot"><span>${p.today} ${p.today === 1 ? 'pomodoro' : 'pomodoros'} hoy</span><button class="link on-hero" data-act="pomo-demo">Demo: terminar en 10 s</button></p>
+    <p class="pomo-foot"><span>${p.today} ${p.today === 1 ? 'pomodoro' : 'pomodoros'} hoy</span>${DEV ? '<button class="link on-hero" data-act="pomo-demo">Demo: terminar en 10 s</button>' : ''}</p>
   </section>`;
 }
 function habitRow(h) {
@@ -2544,7 +2546,7 @@ function walkBlock() {
   if (w.total > 0) return `<div class="walk-run"><div style="display:flex;align-items:baseline;justify-content:space-between"><span class="walk-time" id="walk-time" role="timer">${fmt(walkLeft())}</span><span class="muted small">Caminata de ${w.min} min</span></div>
     <div class="bar"><i id="walk-bar" style="width:${100 * (1 - walkLeft() / w.total)}%"></i></div>
     <div class="walk-btns"><button class="btn small" data-act="walk-pause">${w.running ? 'Pausar' : 'Reanudar'}</button><button class="btn small ghost" data-act="walk-cancel">Cancelar</button></div></div>`;
-  return `<div class="walk-opts">${[10, 20, 30].map(m => `<button class="btn small ghost" data-act="walk" data-min="${m}">${ic('steps', 16)} ${m} min</button>`).join('')}<button class="link" data-act="walk-demo">Demo: 20 min en 10 s</button></div>`;
+  return `<div class="walk-opts">${[10, 20, 30].map(m => `<button class="btn small ghost" data-act="walk" data-min="${m}">${ic('steps', 16)} ${m} min</button>`).join('')}${DEV ? '<button class="link" data-act="walk-demo">Demo: 20 min en 10 s</button>' : ''}</div>`;
 }
 function renderTrain() {
   const ti = (new Date().getDay() + 6) % 7, mon = new Date(Date.now() - ti * 864e5), L = S.lang === 'en' ? ['M','T','W','T','F','S','S'] : ['L','M','M','J','V','S','D'];
@@ -2576,6 +2578,8 @@ function aboutHTML() {
     <h3>Simulado por ahora</h3><ul>${sim.map(t => `<li class="sim">${ic('sparkle', 16)}<span>${t}</span></li>`).join('')}</ul>
     <p class="fine">${aboutFine()}</p>`;
 }
+/* El bloque "about" del rail de escritorio solo se rellena en modo dev (?dev=1). */
+function fillRailAbout() { const ra = $('#rail-about'); if (ra) ra.innerHTML = DEV ? aboutHTML() : ''; }
 function renderPerfil() {
   const into = S.xp % 100, un = BADGES.filter(b => S.badges[b.id]).length;
   const share = [['habitos','Hábitos y metas'],['mental','Registro mental'],['sueno','Sueño'],['reloj','Datos del reloj'],['nutricion','Nutrición y entreno']];
@@ -2623,7 +2627,7 @@ function renderPerfil() {
     <div class="confirm" id="del-confirm" hidden><p>${SESS ? tL('Esto borra tu cuenta y todos tus datos para siempre. No se puede deshacer.', 'This deletes your account and all your data forever. It can’t be undone.') : 'En la app real esto borra tu cuenta y todos tus datos para siempre. En el prototipo vuelves a los datos de ejemplo.'}</p><div class="btns"><button class="btn small danger" data-act="delete-yes">Sí, borrar</button><button class="btn small ghost" data-act="delete-no">Cancelar</button></div></div>
   </section>
   <section class="card"><h2 class="h2">Ayuda</h2><p class="muted small" style="margin:4px 0 12px">¿Quieres ver otra vez cómo funciona la app?</p><button class="btn small ghost" data-act="tour">${ic('sparkle', 16)} Ver el recorrido</button></section>
-  <section class="card about"><h2 class="h2">Sobre este prototipo</h2>${aboutHTML()}</section>`;
+  ${DEV ? '<section class="card about"><h2 class="h2">Sobre este prototipo</h2>' + aboutHTML() + '</section>' : ''}`;
 }
 
 /* ---------- navigation ---------- */
@@ -5703,7 +5707,7 @@ async function enterAccount(u, how, migrate, modeOverride) {
   if (fresh && mode === 'cloud') cloudPush();
   draft = null; editing = false; restEnd = 0; authInfo = ''; authPrefill = '';
   langTo(S.lang === 'en' ? 'en' : 'es');
-  hideAuth(); closeSheet(); current = ''; go('inicio'); renderTop(); $('#rail-about').innerHTML = aboutHTML();
+  hideAuth(); closeSheet(); current = ''; go('inicio'); renderTop(); fillRailAbout();
   SFX.claim();
   if (fresh && !lg) toast(tL(`¡Hola, ${S.name}! Tu cuenta está lista.`, `Hi, ${S.name}! Your account is ready.`));
   else if (lg) toast(moved ? tL('Listo: tu cuenta ya está en la nube.', 'Done: your account is now in the cloud.') : tL('Listo: tu progreso de este dispositivo ya está en tu cuenta.', 'Done: your progress from this device is now in your account.'));
@@ -5716,7 +5720,7 @@ function leaveAccount() {
   const l = S.lang; S = defaults(); normS(); if (l) S.lang = l;
   draft = null; editing = false; restEnd = 0;
   closeSheet(); $('#tour').hidden = true; hideSay();
-  current = ''; show('inicio'); renderTop(); $('#rail-about').innerHTML = aboutHTML();
+  current = ''; show('inicio'); renderTop(); fillRailAbout();
 }
 async function signOutNow(force) {
   if (!SESS) return;
@@ -6011,7 +6015,7 @@ Object.assign(A, {
 if (P3 && P3.play && !P3._snd) { const p0 = P3.play; P3.play = (n, ...r) => { if (CLIP_SND[n] && P3.ok && P3.ok()) CLIP_SND[n](); return p0(n, ...r); }; P3._snd = true; }
 $('#tabbar').innerHTML = TABS.map(([t, l, i]) => `<button class="tab" data-act="tab" data-tab="${t}"><span class="tp">${ic(i, 22)}</span>${l}</button>`).join('');
 $('#bell-btn').innerHTML = ic('bell', 19);
-$('#rail-about').innerHTML = aboutHTML();
+fillRailAbout();
 renderTop(); sizeFx(); window.addEventListener('resize', sizeFx);
 show(location.hash.slice(1) || 'inicio');
 setInterval(tick, 250);
