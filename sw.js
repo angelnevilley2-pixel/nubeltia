@@ -2,7 +2,7 @@
    Network-first: every visit asks the network so people always get the newest version, and only falls back to the
    saved copy when there is no connection. The main files (the page and config.js) bypass the browser HTTP cache so a
    new deploy shows up right away. Requests to other sites (Firebase, Google, Facebook, fonts, AI) are left alone. */
-const VERSION = 'v6';   // bump this on every published change so everyone's cache refreshes
+const VERSION = 'v7';   // bump this on every published change so everyone's cache refreshes
 const CACHE = 'nubeltia-' + VERSION;
 const CORE = ['./', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050720">
-<meta name="description" content="Nubeltia: hábitos, enfoque y bienestar en una sola app. Prototipo para revisión del equipo.">
+<meta name="description" content="Nubeltia: hábitos, enfoque, nutrición y entreno con Nubi, tu nube entrenadora.">
 <meta property="og:title" content="Nubeltia · prototipo">
-<meta property="og:description" content="Hábitos, enfoque, bienestar y Nubi, tu nube entrenadora en 3D. Pruébalo y danos tu opinión.">
+<meta property="og:description" content="Nubeltia: hábitos, enfoque, nutrición y entreno con Nubi, tu nube entrenadora.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://angelnevilley2-pixel.github.io/nubeltia/">
 <meta property="og:image" content="https://angelnevilley2-pixel.github.io/nubeltia/og.png">
@@ -2859,7 +2859,7 @@ const A = {
   'plan': t => { const p = PLANS.find(x => x.id === t.dataset.id);
     openSheet(`<h2 class="h2">${p.p ? 'Suscribirte a ' + p.n : 'Cambiar al plan Gratis'}</h2>
       <p class="muted" style="margin:8px 0 14px">${p.p ? `<b style="color:var(--ink)">$${p.p} MXN al mes</b>. Se renueva cada mes y puedes cancelar cuando quieras. En la app real se paga con App Store, Google Play o tarjeta en la web.` : 'Pierdes las funciones de pago al terminar tu periodo actual.'}</p>
-      <p class="small muted" style="margin-bottom:14px">Prototipo: no se cobra nada.</p>
+      <p class="small muted" style="margin-bottom:14px">Por ahora no se cobra nada.</p>
       <div style="display:flex;gap:8px"><button class="btn full" data-act="plan-yes" data-id="${p.id}">${p.p ? 'Confirmar' : 'Cambiar'}</button><button class="btn full ghost" data-act="plan-no">Cancelar</button></div>`); },
   'plan-no': () => closeSheet(),
   'plan-yes': t => { S.plan = t.dataset.id; save(); closeSheet(); rerender(); const p = planOf(); if (p.p) { SND.done(); celebrate('plan', p.n); } toast(p.p ? `Listo, ya tienes el plan ${p.n}.` : 'Cambiaste al plan Gratis.'); },
@@ -3101,7 +3101,7 @@ const EN = {
 'Plan de comidas y entreno hecho por tu coach':'Meal and training plan made by your coach','Revisión de tu avance cada semana':'Weekly progress review','Mensajes directos con tu coach':'Direct messages with your coach',
 'Tu plan':'Your plan','MXN al mes':'MXN / month','para siempre':'forever','Cambiar a Gratis':'Switch to Free','Cancela cuando quieras. Precios de ejemplo, pueden cambiar.':'Cancel anytime. Sample prices may change.',
 'Cambiar al plan Gratis':'Switch to the Free plan','. Se renueva cada mes y puedes cancelar cuando quieras. En la app real se paga con App Store, Google Play o tarjeta en la web.':'. Renews monthly and you can cancel anytime. In the real app you pay through the App Store, Google Play or by card on the web.',
-'Pierdes las funciones de pago al terminar tu periodo actual.':'You lose paid features when your current period ends.','Prototipo: no se cobra nada.':'Prototype: nothing is charged.','Confirmar':'Confirm',
+'Pierdes las funciones de pago al terminar tu periodo actual.':'You lose paid features when your current period ends.','Por ahora no se cobra nada.':'For now, nothing is charged.','Confirmar':'Confirm',
 'Cambiaste al plan Gratis.':'You switched to the Free plan.','Logros':'Badges',
 'Primera semana':'First week','7 días usando Nubeltia':'7 days using Nubeltia','Madrugador':'Early bird','Un hábito cumplido antes de las 8:00':'A habit done before 8:00','Día completo':'Full day',
 'Todos tus hábitos en un día':'All your habits in one day','Enfoque triple':'Triple focus','3 pomodoros en un día':'3 pomodoros in a day','Me escucho':'Self-aware','Tu primer registro mental':'Your first check-in',
