@@ -1846,8 +1846,6 @@ function renderInicio() {
   const hr = new Date().getHours(), greet = hr < 12 ? 'Buenos días' : hr < 19 ? 'Buenas tardes' : 'Buenas noches';
   const into = S.xp % 100;
   const sleep = devHas('sleep') ? '7 h 12 min' : S.check ? `${n1(+S.check.sleep)} h` : '—';
-  const pend = S.habits.filter(h => !h.state), m = toMin(nowHM());
-  const up = [...pend.filter(h => toMin(h.time) >= m), ...pend.filter(h => toMin(h.time) < m)].slice(0, 3);
   const habShown = prioF ? S.habits.filter(h => pK(h.p) === prioF) : S.habits, tkShown = byPrio(prioF ? S.tasks.filter(x => pK(x.p) === prioF) : S.tasks);
   return `
   <header class="hello">
@@ -1883,13 +1881,6 @@ function renderInicio() {
     <div class="sec-head"><h2 class="h2">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
     <div class="list">${tkShown.map(taskRow).join('')}${prioF && S.tasks.length && !tkShown.length ? semaNone('t') : ''}
       <form class="task-form" id="task-form"><label class="sr" for="task-in">Nueva tarea</label><input id="task-in" maxlength="60" placeholder="Agregar una tarea…" autocomplete="off"><button class="btn small" aria-label="Agregar tarea">${ic('plus', 18)}</button>${prioPicker('task-prio', newP)}</form>
-    </div>
-  </section>
-  <section>
-    <div class="sec-head"><h2 class="h2">Recordatorios</h2><span class="muted small">Teléfono y reloj</span></div>
-    <div class="list">
-      ${up.length ? up.map(h => `<div class="rem"><span class="time-pill">${h.time}</span><p>${esc(h.name)}</p><span class="dv">${ic('phone', 16)}${S.settings.watch ? ic('watch', 16) : ''}</span></div>`).join('') : '<p class="muted" style="padding:14px 0">No te quedan recordatorios hoy.</p>'}
-      <div class="list-foot"><button class="btn ghost full" data-act="test-reminder">${ic('bell', 18)} Probar un recordatorio</button></div>
     </div>
   </section>
   <section>
@@ -2582,6 +2573,8 @@ function fillRailAbout() { const ra = $('#rail-about'); if (ra) ra.innerHTML = D
 function renderPerfil() {
   const into = S.xp % 100, un = BADGES.filter(b => S.badges[b.id]).length;
   const share = [['habitos','Hábitos y metas'],['mental','Registro mental'],['sueno','Sueño'],['reloj','Datos del reloj'],['nutricion','Nutrición y entreno']];
+  const pend = S.habits.filter(h => !h.state), m = toMin(nowHM());
+  const up = [...pend.filter(h => toMin(h.time) >= m), ...pend.filter(h => toMin(h.time) < m)].slice(0, 3);
   return `
   <header class="card profile-head">${slot3d('happy', 110, 118, 132)}<div>
     <label class="sr" for="pf-name">Tu nombre</label><input id="pf-name" class="name-in" maxlength="24" value="${esc(S.name)}" data-pf="name">
@@ -2619,6 +2612,11 @@ function renderPerfil() {
     <div class="set-row"><div><b>Vibración</b><span class="muted small">En teléfonos que la permiten</span></div>${sw(S.settings.vibrate, 'setting', 'data-id="vibrate"', 'Vibración')}</div>
     <div class="set-row"><div><b>Avisos en el reloj</b><span class="muted small">Los recordatorios llegan también a tu muñeca</span></div>${sw(S.settings.watch, 'setting', 'data-id="watch"', 'Avisos en el reloj')}</div>
     <div class="set-row"><div><b>Horas de silencio</b><span class="muted small">Sin avisos de 22:30 a 07:00</span></div></div>
+    <div class="sec-head" style="margin-top:14px"><h2 class="h2">Recordatorios</h2><span class="muted small">Teléfono y reloj</span></div>
+    <div class="list">
+      ${up.length ? up.map(h => `<div class="rem"><span class="time-pill">${h.time}</span><p>${esc(h.name)}</p><span class="dv">${ic('phone', 16)}${S.settings.watch ? ic('watch', 16) : ''}</span></div>`).join('') : '<p class="muted" style="padding:14px 0">No te quedan recordatorios hoy.</p>'}
+      <div class="list-foot"><button class="btn ghost full" data-act="test-reminder">${ic('bell', 18)} Probar un recordatorio</button></div>
+    </div>
   </section>
   <section class="card"><h2 class="h2">Privacidad</h2><p class="muted small" style="margin:4px 0 12px">Tus datos de salud son tuyos. No se venden ni se usan para publicidad.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" data-act="export">Descargar mis datos</button>${SESS ? `<button class="btn small ghost" data-act="restart">${ic('reset', 15)} ${tL('Empezar de cero', 'Start from zero')}</button>` : ''}<button class="btn small ghost" data-act="delete" style="color:var(--danger)">Borrar mi cuenta</button></div>
@@ -3805,7 +3803,7 @@ var P3 = (() => {
     let best = list[0] || null, bv = list.length ? -1 : 0;
     list.forEach(el => { const r = el.getBoundingClientRect(), v = Math.max(0, Math.min(r.bottom, sr.bottom - 70) - Math.max(r.top, sr.top)) / (r.height || 1); if (v > bv + .02) { bv = v; best = el; } });
     // when you scroll away from Nubi, a small Nubi floats along with you
-    const useBud = !!bud && bv < .35 && $('#tour').hidden;
+    const useBud = !!bud && bv < .35 && $('#tour').hidden && current !== 'inicio';
     if (bud) { if (!useBud && bud.classList.contains('show') && $('#pbub.bud.show') && typeof hideSay === 'function') hideSay(); bud.classList.toggle('show', useBud); }
     return useBud ? bud.querySelector('.p3-slot') : best;
   }
