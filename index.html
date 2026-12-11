@@ -1076,6 +1076,16 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
 .vid-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(57,225,255,.22);box-shadow:0 0 24px rgba(57,225,255,.12)}
 .vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vid-note{color:var(--muted);font-size:13.5px;text-align:center;margin:0}
+/* ---- Enfoque: Pomodoro, semaforo y pendientes en una sola seccion colapsable (<details>) ---- */
+.enfoque{display:flex;flex-direction:column}
+.enfoque-body{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+.enfoque-sum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px}
+.enfoque-sum::-webkit-details-marker{display:none}
+.enfoque-sub{border-top:1px solid var(--line);padding-top:2px}
+.enfoque-sub > .enfoque-sub-sum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;color:var(--ink)}
+.enfoque-sub > .enfoque-sub-sum::-webkit-details-marker{display:none}
+.enfoque-chev{display:inline-flex;flex:none;color:var(--muted);transition:transform .2s}
+details[open] > summary .enfoque-chev{transform:rotate(90deg)}
 /* ---- UX paso 1: zonas tactiles minimas de 44px ---- */
 /* Controles de icono: agrandamos SOLO el area tactil a 44x44 con un ::after transparente; el icono y el diseno no cambian. */
 .icon-btn,.more,.plus,.check,.tcheck,.pbtn,.set,.drop,.tdel,.lv-hb,.task-form .btn{position:relative}
@@ -1434,6 +1444,9 @@ const pK = p => PRI[p] ? p : 'y', prL = p => tL(PRI[pK(p)].es, PRI[pK(p)].en), p
 const byPrio = a => a.map((x, i) => [x, i]).sort((u, v) => (!!u[0].done - !!v[0].done) || (PRI[pK(u[0].p)].n - PRI[pK(v[0].p)].n) || (u[1] - v[1])).map(u => u[0]);
 const prioPicker = (id, val, act = 'prio-pick', extra = '') => `<div class="prio-pick" id="${id}" role="radiogroup" aria-label="${tL('Prioridad', 'Priority')}" data-val="${val}">${['r', 'y', 'g'].map(p => `<button type="button" class="pp pr-${p}" role="radio" aria-checked="${p === val}" data-act="${act}" data-p="${p}" ${extra}><i class="pd"></i>${prL(p)}</button>`).join('')}</div>`;
 let prioF = null, newP = 'y';
+/* Enfoque (Inicio): recordamos si la seccion y sus sub-bloques estan abiertos para que no se plieguen al re-renderizar. */
+let enfMain = true, enfSema = false, enfTasks = false;
+document.addEventListener('toggle', e => { const d = e.target, k = d && d.dataset && d.dataset.ek; if (!k) return; if (k === 'main') enfMain = d.open; else if (k === 'sema') enfSema = d.open; else if (k === 'tasks') enfTasks = d.open; }, true);
 const PMODES = {focus:{label:'Enfoque', short:'Enfoque · 25', min:25}, short:{label:'Pausa corta', short:'Pausa · 5', min:5}, long:{label:'Pausa larga', short:'Pausa · 15', min:15}};
 const STARTERS = ['Tengo mucho estrés hoy','Siento ansiedad y no sé por qué','No cumplí mi rutina','Me cuesta concentrarme'];
 const CRISIS = /kill myself|end my life|want to die|hurt myself|self.harm|suicid|matarme|quitarme la vida|no quiero vivir|quiero morir|me quiero morir|hacerme da[ñn]o|autolesi|cortarme|acabar con todo/;
@@ -1870,18 +1883,31 @@ function renderInicio() {
     <div class="mstat"><span>${ic('steps', 13)} Pasos</span><b>${nf(S.steps)}</b></div>
     <div class="mstat"><span>${ic('clock', 13)} Pomodoros</span><b>${S.pomo.today}</b></div>
   </div>
-  ${focusCard()}
-  ${semaCard()}
+  <section class="enfoque" aria-label="${tL('Enfoque', 'Focus')}">
+    <details class="enfoque-det" data-ek="main"${enfMain ? ' open' : ''}>
+      <summary class="enfoque-sum"><span class="enfoque-chev">${ic('chevron', 15)}</span><h2 class="h2">${tL('Enfoque', 'Focus')}</h2></summary>
+      <div class="enfoque-body">
+        ${focusCard()}
+        <details class="enfoque-sub" data-ek="sema"${enfSema ? ' open' : ''}>
+          <summary class="enfoque-sub-sum"><span class="enfoque-chev">${ic('chevron', 15)}</span><span>${tL('Tu semáforo de hoy', 'Your traffic light today')}</span></summary>
+          ${semaCard()}
+        </details>
+        <details class="enfoque-sub" data-ek="tasks"${enfTasks ? ' open' : ''}>
+          <summary class="enfoque-sub-sum"><span class="enfoque-chev">${ic('chevron', 15)}</span><span>${tL('Pendientes', 'To-dos')}</span></summary>
+          <section>
+            <div class="sec-head"><h2 class="h2">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
+            <div class="list">${tkShown.map(taskRow).join('')}${prioF && S.tasks.length && !tkShown.length ? semaNone('t') : ''}
+              <form class="task-form" id="task-form"><label class="sr" for="task-in">Nueva tarea</label><input id="task-in" maxlength="60" placeholder="Agregar una tarea…" autocomplete="off"><button class="btn small" aria-label="Agregar tarea">${ic('plus', 18)}</button>${prioPicker('task-prio', newP)}</form>
+            </div>
+          </section>
+        </details>
+      </div>
+    </details>
+  </section>
   <section>
     <div class="sec-head"><h2 class="h2">Hábitos de hoy</h2><button class="link" data-act="new-habit">${ic('plus', 16)} Nuevo hábito</button></div>
     <p class="hint">${ic('chevron', 13)} Toca el círculo o desliza a la derecha para cumplir. A la izquierda si no pudiste.</p>
     <div class="list">${S.habits.length ? (habShown.length ? habShown.map(habitRow).join('') : semaNone('h')) : `<div class="empty-cta" id="habit-empty"><p class="muted">${tL('Aún no tienes hábitos. Empieza con algo pequeño que quieras hacer cada día.', 'No habits yet. Start with something small you want to do every day.')}</p><button class="btn small" data-act="new-habit">${ic('plus', 16)} ${tL('Crear mi primer hábito', 'Create my first habit')}</button></div>`}</div>
-  </section>
-  <section>
-    <div class="sec-head"><h2 class="h2">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
-    <div class="list">${tkShown.map(taskRow).join('')}${prioF && S.tasks.length && !tkShown.length ? semaNone('t') : ''}
-      <form class="task-form" id="task-form"><label class="sr" for="task-in">Nueva tarea</label><input id="task-in" maxlength="60" placeholder="Agregar una tarea…" autocomplete="off"><button class="btn small" aria-label="Agregar tarea">${ic('plus', 18)}</button>${prioPicker('task-prio', newP)}</form>
-    </div>
   </section>
   <section>
     <div class="sec-head"><h2 class="h2">Metas</h2><button class="link" data-act="new-goal">${ic('plus', 16)} ${tL('Nueva meta', 'New goal')}</button></div>
@@ -2009,7 +2035,7 @@ function quickSheet() {
 }
 function goScroll(tab, sel, focus) {
   closeSheet(); go(tab);
-  setTimeout(() => { const el = $(sel); if (!el) return; el.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'center'}); if (focus) setTimeout(() => el.focus({preventScroll:true}), 380); }, 80);
+  setTimeout(() => { const el = $(sel); if (!el) return; const det = el.closest && el.closest('details'); if (det && !det.open) det.open = true; el.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'center'}); if (focus) setTimeout(() => el.focus({preventScroll:true}), 380); }, 80);
 }
 
 /* ---------- swipe a habit: right = done, left = "I couldn't" ---------- */
