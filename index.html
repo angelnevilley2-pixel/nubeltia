@@ -4538,7 +4538,7 @@ function devRow(d) {
       : ['apple', 'health'].includes(d.id) ? tL('Llega con la app para teléfono: una página web no puede leer este dato.', 'Comes with the phone app: a web page can’t read this data.')
       : tL('Llega con la app para iPhone y Android, vía Apple Salud o Health Connect.', 'Comes with the iPhone and Android app, via Apple Health or Health Connect.')}</span>`
       + (d.hrb && !mine ? `<button class="hrb" data-act="ble-on" data-id="hrband">${ic('link', 12)} ${tL('Su ritmo cardiaco en vivo: activa «transmitir frecuencia cardiaca» y toca aquí', 'Its live heart rate: turn on “broadcast heart rate” and tap here')}</button>` : '');
-    act = `<span class="dev-act">${sw(on, 'dev', `data-id="${d.id}"`, tL('Simular ', 'Simulate ') + d.n)}<small>${tL('demo', 'demo')}</small></span>`;
+    act = DEV ? `<span class="dev-act">${sw(on, 'dev', `data-id="${d.id}"`, tL('Simular ', 'Simulate ') + d.n)}<small>${tL('demo', 'demo')}</small></span>` : '';
   }
   return `<div class="dev ${on || (BLE.hr && live.brand === d.id) ? 'on' : ''}"><span class="dev-logo" style="--dc:${c[3]}">${d.l}</span><div><b>${esc(devName(d))}</b><span class="muted small">${esc(tL(d.d, d.en))}</span>${status}${tags}${via}</div>${act}</div>`;
 }
@@ -4548,6 +4548,7 @@ function devicesCard() {
   const D = S.hrDay && S.hrDay.day === todayKey() && S.hrDay.n ? S.hrDay : null;
   return `<section class="card" id="devices"><div class="sec-head"><h2 class="h2">${tL('Dispositivos y apps', 'Devices and apps')}</h2><span class="dev-count">${on.length} ${tL(on.length === 1 ? 'conectado' : 'conectados', 'connected')}</span></div>
     <p class="muted small" style="margin:4px 0 8px">${tL('Las bandas y relojes con ritmo cardiaco y la diadema Muse ya se conectan de verdad por Bluetooth. Los demás muestran datos de ejemplo hasta tener la app.', 'Heart-rate bands and watches and the Muse headband already connect for real over Bluetooth. The rest show sample data until the app is ready.')}</p>
+    ${DEV ? '' : `<p class="muted small" style="margin:4px 0 8px">${tL('Próximamente podrás conectar tu reloj o banda.', 'Soon you’ll be able to connect your watch or band.')}</p>`}
     ${BLE.hr ? `<button class="btn full" style="margin-bottom:6px" data-act="live-open"><span class="hp-heart">${HEART(16)}</span> ${tL('Ver mi reloj en vivo', 'See my watch live')}</button>` : ''}
     ${on.length ? '' : `<p class="label">${tL('Para empezar', 'To get started')}</p>`}
     ${list.map(devRow).join('')}
