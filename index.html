@@ -1868,7 +1868,11 @@ function renderInicio() {
   ${liveCard()}
   ${nextCard()}
   ${missionsCard()}
-  ${asstCard()}
+  <section>
+    <div class="sec-head"><h2 class="h2">Hábitos de hoy</h2><button class="link" data-act="new-habit">${ic('plus', 16)} Nuevo hábito</button></div>
+    <p class="hint">${ic('chevron', 13)} Toca el círculo o desliza a la derecha para cumplir. A la izquierda si no pudiste.</p>
+    <div class="list">${S.habits.length ? (habShown.length ? habShown.map(habitRow).join('') : semaNone('h')) : `<div class="empty-cta" id="habit-empty"><p class="muted">${tL('Aún no tienes hábitos. Empieza con algo pequeño que quieras hacer cada día.', 'No habits yet. Start with something small you want to do every day.')}</p><button class="btn small" data-act="new-habit">${ic('plus', 16)} ${tL('Crear mi primer hábito', 'Create my first habit')}</button></div>`}</div>
+  </section>
   <div class="card today">
     ${ring(pct, 78, 'var(--brand)', `${done}/${total}`, 'hábitos')}
     <div class="today-info">
@@ -1895,7 +1899,7 @@ function renderInicio() {
         <details class="enfoque-sub" data-ek="tasks"${enfTasks ? ' open' : ''}>
           <summary class="enfoque-sub-sum"><span class="enfoque-chev">${ic('chevron', 15)}</span><span>${tL('Pendientes', 'To-dos')}</span></summary>
           <section>
-            <div class="sec-head"><h2 class="h2">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
+            <div class="sec-head"><h2 class="h2 sr">Pendientes</h2><span class="muted small">${S.tasks.filter(x => x.done).length} de ${S.tasks.length}</span></div>
             <div class="list">${tkShown.map(taskRow).join('')}${prioF && S.tasks.length && !tkShown.length ? semaNone('t') : ''}
               <form class="task-form" id="task-form"><label class="sr" for="task-in">Nueva tarea</label><input id="task-in" maxlength="60" placeholder="Agregar una tarea…" autocomplete="off"><button class="btn small" aria-label="Agregar tarea">${ic('plus', 18)}</button>${prioPicker('task-prio', newP)}</form>
             </div>
@@ -1904,19 +1908,19 @@ function renderInicio() {
       </div>
     </details>
   </section>
+  ${asstCard()}
   <section>
-    <div class="sec-head"><h2 class="h2">Hábitos de hoy</h2><button class="link" data-act="new-habit">${ic('plus', 16)} Nuevo hábito</button></div>
-    <p class="hint">${ic('chevron', 13)} Toca el círculo o desliza a la derecha para cumplir. A la izquierda si no pudiste.</p>
-    <div class="list">${S.habits.length ? (habShown.length ? habShown.map(habitRow).join('') : semaNone('h')) : `<div class="empty-cta" id="habit-empty"><p class="muted">${tL('Aún no tienes hábitos. Empieza con algo pequeño que quieras hacer cada día.', 'No habits yet. Start with something small you want to do every day.')}</p><button class="btn small" data-act="new-habit">${ic('plus', 16)} ${tL('Crear mi primer hábito', 'Create my first habit')}</button></div>`}</div>
-  </section>
-  <section>
-    <div class="sec-head"><h2 class="h2">Metas</h2><button class="link" data-act="new-goal">${ic('plus', 16)} ${tL('Nueva meta', 'New goal')}</button></div>
-    ${S.goals.length ? `<p class="hint">${tL('Toca + para registrar tu avance.', 'Tap + to log your progress.')}</p>` : `<div class="empty-cta" id="goal-empty"><p class="muted">${tL('Aún no tienes metas. Ponte una: bajar de peso, correr 5 km, leer un libro al mes…', 'No goals yet. Set one: lose weight, run 5 km, read a book a month…')}</p><button class="btn small ghost" data-act="new-goal">${ic('plus', 16)} ${tL('Crear una meta', 'Create a goal')}</button></div>`}
-    ${S.goals.map(g => `<div class="goal" style="--cat:${CATS[g.cat].color}">
-      <div class="goal-body"><div class="goal-top"><p>${esc(g.name)}</p><span>${g.step < 1 ? n1(g.cur) : g.cur} / ${g.target} ${g.unit}</span></div>
-      <div class="bar"><i style="width:${Math.min(100, g.cur / g.target * 100)}%"></i></div><p class="muted small">${g.cur >= g.target ? 'Cumplida' : g.due ? 'Para ' + esc(g.due) : tL('Sin fecha límite', 'No deadline')}</p></div>
-      <button class="more" data-act="goal-more" data-id="${g.id}" aria-label="${tL('Opciones de', 'Options for')} ${esc(g.name)}">${ic('dots', 18)}</button>
-      <button class="plus" data-act="goal-plus" data-id="${g.id}" aria-label="Sumar avance a ${esc(g.name)}" ${g.cur >= g.target ? 'disabled' : ''}>${ic(g.cur >= g.target ? 'check' : 'plus', 18)}</button></div>`).join('')}
+    <details class="enfoque-det">
+      <summary class="enfoque-sum"><span class="enfoque-chev">${ic('chevron', 15)}</span><h2 class="h2">Metas</h2><button class="link" data-act="new-goal" style="margin-left:auto">${ic('plus', 16)} ${tL('Nueva meta', 'New goal')}</button></summary>
+      <div class="enfoque-body">
+        ${S.goals.length ? `<p class="hint">${tL('Toca + para registrar tu avance.', 'Tap + to log your progress.')}</p>` : `<div class="empty-cta" id="goal-empty"><p class="muted">${tL('Aún no tienes metas. Ponte una: bajar de peso, correr 5 km, leer un libro al mes…', 'No goals yet. Set one: lose weight, run 5 km, read a book a month…')}</p><button class="btn small ghost" data-act="new-goal">${ic('plus', 16)} ${tL('Crear una meta', 'Create a goal')}</button></div>`}
+        ${S.goals.map(g => `<div class="goal" style="--cat:${CATS[g.cat].color}">
+          <div class="goal-body"><div class="goal-top"><p>${esc(g.name)}</p><span>${g.step < 1 ? n1(g.cur) : g.cur} / ${g.target} ${g.unit}</span></div>
+          <div class="bar"><i style="width:${Math.min(100, g.cur / g.target * 100)}%"></i></div><p class="muted small">${g.cur >= g.target ? 'Cumplida' : g.due ? 'Para ' + esc(g.due) : tL('Sin fecha límite', 'No deadline')}</p></div>
+          <button class="more" data-act="goal-more" data-id="${g.id}" aria-label="${tL('Opciones de', 'Options for')} ${esc(g.name)}">${ic('dots', 18)}</button>
+          <button class="plus" data-act="goal-plus" data-id="${g.id}" aria-label="Sumar avance a ${esc(g.name)}" ${g.cur >= g.target ? 'disabled' : ''}>${ic(g.cur >= g.target ? 'check' : 'plus', 18)}</button></div>`).join('')}
+      </div>
+    </details>
   </section>`;
 }
 function taskRow(x) {
@@ -1936,7 +1940,7 @@ function semaCard() {
   else if (S.habits.length || (S.tasks || []).length) foot = `<p class="sema-note">${tL('Todo lo de hoy está hecho. ¡Bien!', 'Everything for today is done. Nice!')}</p>`;
   else foot = `<p class="sema-note">${tL('Cuando crees hábitos y pendientes, dales un color: rojo lo urgente, amarillo lo importante y verde lo que puede esperar.', 'When you create habits and to-dos, give them a color: red for urgent, yellow for important, green for what can wait.')}</p>`;
   return `<section class="card sema-card" id="sema" aria-label="${tL('Semáforo de prioridades', 'Priority traffic light')}">
-    <div class="sec-head"><h2 class="h2">${tL('Tu semáforo de hoy', 'Your traffic light today')}</h2><button class="link" data-act="sema-help">${tL('¿Cómo funciona?', 'How it works')}</button></div>
+    <div class="sec-head"><h2 class="h2 sr">${tL('Tu semáforo de hoy', 'Your traffic light today')}</h2><button class="link" data-act="sema-help">${tL('¿Cómo funciona?', 'How it works')}</button></div>
     <div class="sema" role="group" aria-label="${tL('Ver por prioridad', 'Filter by priority')}">${['r', 'y', 'g'].map(p => `<button class="sema-chip pr-${p}" data-act="sema-f" data-p="${p}" aria-pressed="${prioF === p}"><span class="sc-top"><i class="pd"></i><b>${cnt(p)}</b></span><span class="sc-l">${prL(p)}</span></button>`).join('')}</div>
     ${foot}
   </section>`;
