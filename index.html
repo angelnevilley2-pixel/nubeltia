@@ -295,6 +295,11 @@ p{margin:0}
 .anx-listen{font-size:12.5px;font-weight:700;color:var(--muted);margin:0;min-height:18px}
 .anx-press{width:100%;min-height:120px;border-radius:18px;border:1px solid color-mix(in srgb,var(--mental) 45%,var(--line));background:linear-gradient(135deg,var(--mental-soft),transparent);color:var(--ink);font:700 17px var(--f-display);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 .anx-press:active{background:var(--mental);color:var(--mental-ink)}
+/* tarjeta "próximamente" (Nubi y escáner sin clave de IA) */
+.soon{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:var(--surface-2);border:1px dashed var(--line)}
+.soon .soon-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--acc-soft,var(--brand-soft));color:var(--acc,var(--brand));flex:none}
+.soon b{display:block;font:700 15px/1.25 var(--f-display)}
+.soon small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .anx-sens{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .anx-sens .anx-sens-label{font-size:12.5px;font-weight:700;color:var(--muted)}
 .anx-sens-btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -588,8 +593,8 @@ body{background:radial-gradient(ellipse at 72% 8%,rgba(142,92,247,.14),transpare
 .fab .ic{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .fab.open .ic{transform:rotate(135deg)}
 .fab:active{transform:scale(.92)}
-.screen{padding-bottom:150px}
-#s-inicio{padding-bottom:180px}
+.screen{padding-bottom:168px}
+#s-inicio{padding-bottom:200px}
 .qa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .qa{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:600 12px/1.2 var(--f-body);text-align:center;animation:rise .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 30ms)}
 .qa span{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--q) 16%,transparent);color:var(--q)}
@@ -1889,7 +1894,7 @@ function renderInicio() {
   const habShown = prioF ? S.habits.filter(h => pK(h.p) === prioF) : S.habits, tkShown = byPrio(prioF ? S.tasks.filter(x => pK(x.p) === prioF) : S.tasks);
   return `
   <header class="hello">
-    <div><p class="eyebrow">${esc(dateLabel())}</p><h1 class="h1">${greet}, ${esc(S.name)}</h1></div>
+    <div><p class="eyebrow">${esc(dateLabel())}</p><h1 class="h1">${greet}${fname() ? ', ' + esc(fname()) : ''}</h1></div>
     <div class="p3-slot">${mascot(pct === 1 ? 'celebrate' : 'happy', 122)}<button class="p3-play" data-act="play-pulso" aria-label="Jugar con Nubi">${ic('game', 17)}</button></div>
   </header>
   ${liveCard()}
@@ -2288,8 +2293,8 @@ function nubiWelcome() {
   if (first) {
     const ph = S.habits.filter(h => !h.state).length, pt = (S.tasks || []).filter(x => !x.done).length, n = nextSteps()[0];
     S.chests = (S.chests || 0) + 1; save(); rerender();
-    nubiSay(tL(`${greet}, ${name}! Te dejé un cofre sorpresa del día. Hoy tienes ${ph} hábitos y ${pt} pendientes.`, `${greet}, ${name}! I left you today's mystery chest. Today you have ${ph} habits and ${pt} to-dos.`), {act:'chest-open', label:tL('Abrir cofre', 'Open chest'), ms:9000});
-  } else nubiSay(pickL([[`¡Qué gusto verte otra vez, ${name}!`, `So good to see you again, ${name}!`], [`¡Volviste! Te estaba esperando, ${name}.`, `You're back! I was waiting for you, ${name}.`]]));
+    nubiSay(tL(`${greet}, ${fname() || 'Ana'}! Te dejé un cofre sorpresa del día. Hoy tienes ${ph} hábitos y ${pt} pendientes.`, `${greet}, ${fname() || 'Ana'}! I left you today's mystery chest. Today you have ${ph} habits and ${pt} to-dos.`), {act:'chest-open', label:tL('Abrir cofre', 'Open chest'), ms:9000});
+  } else nubiSay(pickL([[`¡Qué gusto verte otra vez, ${fname() || 'Ana'}!`, `So good to see you again, ${fname() || 'Ana'}!`], [`¡Volviste! Te estaba esperando, ${fname() || 'Ana'}.`, `You're back! I was waiting for you, ${fname() || 'Ana'}.`]]));
 }
 /* a quiet moment: Nubi checks in with something useful for where you are */
 function nubiChatter() {
@@ -2358,7 +2363,7 @@ function renderMental() {
       <p style="margin-top:10px">${lv[2]}</p><p class="muted small" style="margin-top:6px">Orientativo, a partir de tu registro. No es un diagnóstico.</p></section>`;
   } else bo = `<section class="card"><h2 class="h2">Señales de burnout</h2><p class="muted" style="margin-top:6px">Guarda tu registro de hoy y verás aquí tu nivel de carga.</p></section>`;
   return `
-  <header class="screen-head"><p class="eyebrow">Mental</p><h1 class="h1">¿Cómo estás hoy, ${esc(S.name)}?</h1></header>
+  <header class="screen-head"><p class="eyebrow">Mental</p><h1 class="h1">¿Cómo estás hoy${fname() ? ', ' + esc(fname()) : ''}?</h1></header>
   <button class="anx-cta" data-act="anx-open"><span class="anx-ic">${ic('wind', 22)}</span><span><b>${tL('Estoy ansioso ahora', 'I feel anxious now')}</b><small>${tL('Respiración guiada de 2 minutos', 'Guided 2-minute breathing')}</small></span></button>
   <div class="quote">${slot3d('calm', 112, 126, 142)}<div class="bubble"><p class="eyebrow" style="color:var(--mental);margin-bottom:4px">Frase del día</p><p class="quote-txt">${esc(phrase())}</p><button class="link" data-act="next-phrase">Otra frase</button></div></div>
   ${ck}${medSection()}${bo}${mindDevCard()}
@@ -2367,9 +2372,9 @@ function renderMental() {
   <section class="card" id="chat-card">
     <div class="chat-head">${slot3d('happy', 84, 96, 108)}<div><h2 class="h2">Habla con Nubi</h2><p class="muted small">Te acompaña con estrés, ansiedad, burnout y enfoque. No sustituye a un psicólogo.</p></div></div>
     <div class="chat" id="chat" aria-live="polite"></div>
-    <div class="starters">${STARTERS.map(s => `<button class="chip-btn" data-act="chat-starter" data-text="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    ${aiSoon() ? soonCard(tL('Nubi chateará contigo muy pronto', 'Nubi will chat with you very soon'), tL('Te acompañará con tu estrés, tus hábitos y tu día a día.', 'It will walk with you through stress, habits and your day.')) : `<div class="starters">${STARTERS.map(s => `<button class="chip-btn" data-act="chat-starter" data-text="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <form class="chat-form" id="chat-form"><label class="sr" for="chat-in">Escribe a Nubi</label><input id="chat-in" autocomplete="off" maxlength="600" placeholder="Cuéntame qué pasó hoy…"><button class="send" id="chat-send" aria-label="Enviar">${ic('send', 18)}</button></form>
-    <p class="ai-note" id="ai-note">${aiNote()}</p>
+    <p class="ai-note" id="ai-note">${aiNote()}</p>`}
   </section>
   <p class="crisis-foot">${ic('shield', 16)}<span>¿Estás en peligro? Llama al 911. En México, Línea de la Vida: <b>800 911 2000</b>, gratis y las 24 horas.</span></p>`;
 }
@@ -2641,7 +2646,8 @@ function aiNote() {
     : aiState === 'demo' ? 'Modo demostración: respuestas de ejemplo. Conecta la IA en Perfil para que Nubi responda de verdad.' : 'Conectando con la IA…';
 }
 function chatMsgs() {
-  const greet = `<div class="msg ai">Hola, ${esc(S.name)}. Soy Nubi. ¿Cómo te fue hoy? Puedes contarme qué te estresa o por qué no salió alguna rutina, y lo vemos paso a paso.</div>`;
+  if (aiSoon()) return '';
+  const greet = `<div class="msg ai">Hola${fname() ? ', ' + esc(fname()) : ''}. Soy Nubi. ¿Cómo te fue hoy? Puedes contarme qué te estresa o por qué no salió alguna rutina, y lo vemos paso a paso.</div>`;
   return greet + S.chat.map(m => m.role === 'crisis'
     ? `<div class="crisis"><p><b>No tienes que pasar por esto sin ayuda.</b></p><p>Si estás en peligro ahora, llama al <b>911</b>. En México puedes llamar gratis y a cualquier hora a la Línea de la Vida: <b>800 911 2000</b>. Si estás en otro país, llama a tu número de emergencias o busca ya a alguien de confianza.</p></div>`
     : `<div class="msg ${m.role === 'user' ? 'user' : 'ai'} ${m.pending ? 'pending' : ''}">${esc(m.pending ? 'Nubi está pensando…' : m.content)}${m.demo ? '<span class="tag">Respuesta de ejemplo</span>' : ''}</div>`).join('');
@@ -4334,8 +4340,8 @@ function missionsCard() {
 function asstCard() {
   const chips = [[tL('Planea mi día', 'Plan my day'), 'hoy', ''], [tL('Organiza mis pendientes', 'Organize my to-dos'), 'chat', tL('Organiza mis pendientes', 'Organize my to-dos')], [tL('Mi semana', 'My week'), 'semana', ''], [tL('Mi mes', 'My month'), 'mes', '']];
   return `<section class="card asst-card"><div class="asst-row"><span class="asst-ic">${ic('sparkle', 20)}</span><div><h2 class="h2">${tL('Nubi, tu asistente', 'Nubi, your assistant')}</h2><p class="muted small">${tL('Organiza tu día, tus pendientes, tu semana y tu mes conmigo.', 'Organize your day, to-dos, week and month with me.')}</p></div></div>
-    <button class="asst-input" data-act="asst-go" data-tab="chat" data-text="">${ic('send', 16)}<span>${tL('Pídele algo a Nubi…', 'Ask Nubi anything…')}</span></button>
-    <div class="chips">${chips.map(([l, tab, txt]) => `<button class="chip-btn" data-act="asst-go" data-tab="${tab}" data-text="${esc(txt)}">${esc(l)}</button>`).join('')}</div></section>`;
+    ${aiSoon() ? soonCard(tL('Nubi chateará contigo muy pronto', 'Nubi will chat with you very soon'), tL('Organizará tu día, tus pendientes, tu semana y tu mes.', 'It will organize your day, to-dos, week and month.')) : `<button class="asst-input" data-act="asst-go" data-tab="chat" data-text="">${ic('send', 16)}<span>${tL('Pídele algo a Nubi…', 'Ask Nubi anything…')}</span></button>
+    <div class="chips">${chips.map(([l, tab, txt]) => `<button class="chip-btn" data-act="asst-go" data-tab="${tab}" data-text="${esc(txt)}">${esc(l)}</button>`).join('')}</div>`}</section>`;
 }
 
 /* ---------- history (sample for past days) for week and month views ---------- */
@@ -4459,11 +4465,11 @@ function asstDemo(text, acts) {
 }
 const ASST_CHIPS = () => [tL('Planea mi día', 'Plan my day'), tL('Organiza mis pendientes', 'Organize my to-dos'), tL('Resumen de la semana', 'Weekly summary'), tL('¿Qué entreno hoy?', 'What should I train today?'), tL('¿Qué como hoy?', 'What should I eat today?'), tL('Agrega: llamar al dentista', 'Add: call the dentist')];
 function asstMsgsHTML() {
-  const greet = tL(`Hola, ${S.name}. Soy tu asistente: puedo planear tu día, organizar tus pendientes, crear hábitos y darte tu resumen de la semana o del mes. ¿Qué hacemos?`, `Hi, ${S.name}. I'm your assistant: I can plan your day, organize your to-dos, create habits and give you your weekly or monthly summary. What shall we do?`);
+  const greet = tL(`Hola${fname() ? ', ' + fname() : ''}. Soy tu asistente: puedo planear tu día, organizar tus pendientes, crear hábitos y darte tu resumen de la semana o del mes. ¿Qué hacemos?`, `Hi${fname() ? ', ' + fname() : ''}. I'm your assistant: I can plan your day, organize your to-dos, create habits and give you your weekly or monthly summary. What shall we do?`);
   return `<div class="msg ai">${esc(greet)}</div>` + (S.asst || []).map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'ai'} ${m.pending ? 'pending' : ''}">${esc(m.pending ? tL('Nubi está pensando…', 'Nubi is thinking…') : m.content)}${m.acts && m.acts.length ? `<span class="acts-done">${m.acts.map(a => ic('check', 12) + ' ' + esc(a)).join('<br>')}</span>` : ''}</div>`).join('');
 }
 function asstPanel() {
-  if (asstTab === 'chat') return `<div class="chat asst-chat" id="asst-chat">${asstMsgsHTML()}</div>
+  if (asstTab === 'chat') return aiSoon() ? soonCard(tL('Nubi chateará contigo muy pronto', 'Nubi will chat with you very soon'), tL('Te acompañará con tu estrés, tus hábitos y tu día a día.', 'It will walk with you through stress, habits and your day.')) : `<div class="chat asst-chat" id="asst-chat">${asstMsgsHTML()}</div>
     <div class="starters">${ASST_CHIPS().map(c => `<button class="chip-btn" data-act="asst-chip" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <form class="chat-form" id="asst-form"><label class="sr" for="asst-in">${tL('Escríbele a Nubi', 'Write to Nubi')}</label><input id="asst-in" autocomplete="off" maxlength="600" placeholder="${esc(tL('Ej.: agrega llamar al dentista', 'E.g. add call the dentist'))}"><button class="send" aria-label="${tL('Enviar', 'Send')}">${ic('send', 18)}</button></form>
     <p class="ai-note">${aiState === 'live' ? tL('Nubi usa IA y puede crear y completar tareas y hábitos por ti.', 'Nubi uses AI and can create and complete tasks and habits for you.') : tL('Modo demostración: Nubi entiende frases básicas y sí crea tareas y hábitos. En la app final responderá con IA.', 'Demo mode: Nubi understands basic phrases and does create tasks and habits. The final app will answer with AI.')}</p>`;
@@ -5165,6 +5171,7 @@ SFX.scan = () => { noise(0, .5, {f:600, f2:3200, q:6, vol:.035, cat:'ui', wet:.2
 SFX.found = () => { note(PENTA[3], 0, .1, {type:'triangle', vol:.06, cat:'reward'}); note(PENTA[5], .08, .1, {type:'triangle', vol:.06, cat:'reward'}); note(PENTA[7], .16, .35, {type:'triangle', vol:.065, cat:'reward', wet:.4}); sparkle(.2, 4); };
 function scanCard() {
   const T = scanToday(), tot = T.reduce((a, x) => a + (sv(x, 'kcal') || 0), 0), ai = aiState === 'live';
+  if (aiSoon()) return `<section class="card scan-card" id="scan"><div class="scan-top"><span class="scan-ic">${ic('camera', 22)}</span><div><h2 class="h2">${tL('Escanear comida: próximamente', 'Scan food: coming soon')}</h2><p class="muted small">${tL('Con una foto te diré calorías, proteína y más.', 'With a photo I’ll tell you calories, protein and more.')}</p></div></div>${T.length ? `<div class="scan-today"><div class="sec-head"><b>${tL('Escaneado hoy', 'Scanned today')}</b><span class="muted small">${fmtN(tot)} kcal</span></div>${T.map(x => `<div class="scan-row"><button class="scan-open" data-act="scan-view" data-id="${x.id}">${x.thumb ? `<img src="${x.thumb}" alt="">` : `<span class="scan-noimg">${ic(x.src === 'codigo' ? 'barcode' : 'food', 18)}</span>`}<span><b>${esc(x.name)}</b><small>${x.at} · ${fmtN(sv(x, 'kcal'))} kcal · P ${fmtN(sv(x, 'p'))} g · ${tL('azúcar', 'sugar')} ${fmtN(sv(x, 'sug'))} g</small></span></button><button class="icon-btn" data-act="scan-del" data-id="${x.id}" aria-label="${tL('Quitar', 'Remove')}">${ic('x', 16)}</button></div>`).join('')}</div>` : ''}</section>`;
   return `<section class="card scan-card" id="scan">
     <div class="scan-top"><span class="scan-ic">${ic('camera', 22)}</span><div><h2 class="h2">${tL('Escanea tu comida', 'Scan your food')}</h2><p class="muted small">${tL('Tómale foto a tu plato, tu bebida o su etiqueta y te digo calorías, proteína, azúcares, grasa y más.', 'Snap your plate, drink or its label and I’ll tell you calories, protein, sugar, fat and more.')}</p></div></div>
     <div class="scan-btns"><button class="btn" data-act="scan-cam">${ic('camera', 18)} ${tL('Tomar foto', 'Take photo')}</button><button class="btn ghost" data-act="scan-gal">${ic('image', 18)} ${tL('Galería', 'Gallery')}</button></div>
@@ -5362,6 +5369,11 @@ document.addEventListener('change', e => { const id = e.target.id; if ((id === '
    apiSample() mirrors the artifact's sample(): text or message array in, {text} out, optional images (Blob[]) and tools (client-side execute()). */
 const AI_MODEL = 'claude-opus-5-5', SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.6.0/+esm';
 function aiKeyGet() { try { return localStorage.getItem('nubeltia-ai-key') || ''; } catch (e) { return ''; } }
+/* Nubi y el escáner muestran "próximamente" hasta que el usuario tenga clave de IA (o esté en ?dev=1). */
+function aiSoon() { return !DEV && !aiKeyGet(); }
+/* primer nombre del perfil, para los saludos (no cambia el nombre guardado) */
+function fname() { return String(S.name || '').trim().split(/\s+/)[0] || ''; }
+function soonCard(title, line, icon) { return `<div class="soon"><span class="soon-ic">${ic(icon || 'sparkle', 20)}</span><div><b>${title}</b><small>${line}</small></div></div>`; }
 function aiKeySet(k) {
   try { if (k) localStorage.setItem('nubeltia-ai-key', k); else localStorage.removeItem('nubeltia-ai-key'); } catch (e) {}
   apiClient = null; canSee = null;
@@ -5982,7 +5994,7 @@ async function enterAccount(u, how, migrate, modeOverride) {
   langTo(S.lang === 'en' ? 'en' : 'es');
   hideAuth(); closeSheet(); current = ''; go('inicio'); renderTop(); fillRailAbout();
   SFX.claim();
-  if (fresh && !lg) toast(tL(`¡Hola, ${S.name}! Tu cuenta está lista.`, `Hi, ${S.name}! Your account is ready.`));
+  if (fresh && !lg) toast(tL(`¡Hola${fname() ? ', ' + fname() : ''}! Tu cuenta está lista.`, `Hi${fname() ? ', ' + fname() : ''}! Your account is ready.`));
   else if (lg) toast(moved ? tL('Listo: tu cuenta ya está en la nube.', 'Done: your account is now in the cloud.') : tL('Listo: tu progreso de este dispositivo ya está en tu cuenta.', 'Done: your progress from this device is now in your account.'));
   if (fb && fb.linked) { const ln = SOCIAL[fb.linked] ? SOCIAL[fb.linked].n : fb.linked; fb.linked = null; setTimeout(() => toast(tL(`Listo: tu ${ln} quedó unido a esta cuenta. Ya puedes entrar con cualquiera de los dos.`, `Done: your ${ln} is now linked to this account. You can sign in with either.`)), 1200); }
   if (!S.tourDone) setTimeout(startTour, 800); else setTimeout(nubiWelcome, 900);
