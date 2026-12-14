@@ -275,6 +275,20 @@ p{margin:0}
 .breath-circle{width:190px;height:190px;border-radius:50%;margin:14px auto;background:radial-gradient(circle,var(--mental-soft) 0 30%,var(--mental) 100%);transform:scale(.55);transition:transform 4s ease-in-out}
 .breath-circle.in{transform:scale(1)}
 .breath-label{font:700 24px var(--f-display)}
+/* "Estoy ansioso ahora": respiración guiada de 2 minutos (hoja reutilizando openSheet) */
+.anx-cta{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;text-align:left;border:1px solid color-mix(in srgb,var(--mental) 42%,var(--line));border-radius:18px;background:linear-gradient(135deg,var(--mental-soft),transparent);color:var(--ink);font:inherit;cursor:pointer}
+.anx-cta .anx-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--mental);color:var(--mental-ink);flex:none}
+.anx-cta b{display:block;font:700 16.5px/1.2 var(--f-display)}
+.anx-cta small{color:var(--muted);font-size:12.5px;font-weight:600}
+.anx-tech{display:flex;flex-wrap:wrap;gap:8px}
+.anx-tech .chip-btn[aria-pressed="true"]{background:var(--mental);color:var(--mental-ink);border-color:var(--mental)}
+.anx-stage{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 6px}
+.anx-circle{width:160px;height:160px;border-radius:50%;flex:none;transform:scale(.55);transition:transform 4s ease-in-out;background:radial-gradient(circle at 50% 46%,rgba(183,148,255,.6),rgba(142,92,247,.34) 46%,rgba(57,225,255,.13) 68%,transparent 71%)}
+.anx-phase{font:700 27px/1.1 var(--f-display);letter-spacing:-.01em;margin:0;min-height:30px;text-align:center}
+.anx-count{font:600 15px var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums;margin:0;text-align:center;max-width:32ch}
+.anx-safe{font-size:12.5px;color:var(--muted);line-height:1.45;margin:2px 0 0}
+.anx-safe b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.anx-circle{transform:scale(.85);transition:none}}
 
 /* nutrición */
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -2332,6 +2346,7 @@ function renderMental() {
   } else bo = `<section class="card"><h2 class="h2">Señales de burnout</h2><p class="muted" style="margin-top:6px">Guarda tu registro de hoy y verás aquí tu nivel de carga.</p></section>`;
   return `
   <header class="screen-head"><p class="eyebrow">Mental</p><h1 class="h1">¿Cómo estás hoy, ${esc(S.name)}?</h1></header>
+  <button class="anx-cta" data-act="anx-open"><span class="anx-ic">${ic('wind', 22)}</span><span><b>${tL('Estoy ansioso ahora', 'I feel anxious now')}</b><small>${tL('Respiración guiada de 2 minutos', 'Guided 2-minute breathing')}</small></span></button>
   <div class="quote">${slot3d('calm', 112, 126, 142)}<div class="bubble"><p class="eyebrow" style="color:var(--mental);margin-bottom:4px">Frase del día</p><p class="quote-txt">${esc(phrase())}</p><button class="link" data-act="next-phrase">Otra frase</button></div></div>
   ${ck}${medSection()}${bo}${mindDevCard()}
   <section><div class="sec-head"><h2 class="h2">Tu semana</h2><span class="muted small">Días anteriores: ejemplo</span></div>${weekCharts()}</section>
@@ -2387,6 +2402,62 @@ function openBreath() {
   breathI = setInterval(() => { const t = $('#bt'); if (t) t.textContent = Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) + ' s'; }, 250);
 }
 function stopBreath() { clearTimeout(breathT); clearInterval(breathI); }
+
+/* ---------- "Estoy ansioso ahora": respiración guiada de 2 minutos (hoja reutilizando openSheet) ---------- */
+const ANX_SECS = 120;
+/* cada fase es [clave, segundos, escala final]; la clave se traduce a Inhala/Sostén/Exhala con MED_WORD */
+const ANX_TECH = [
+  {k:'box', n:['Respiración en caja 4-4-4-4', 'Box breathing 4-4-4-4'], pat:[['in',4,1],['hold',4,1],['out',4,.55],['hold',4,.55]]},
+  {k:'478', n:['4-7-8', '4-7-8'], pat:[['in',4,1],['hold',7,1],['out',8,.55]]},
+  {k:'sigh', n:['Suspiro fisiológico', 'Physiological sigh'], pat:[['in',2,.8],['in',1,1],['out',6,.55]]},
+];
+let anxRun = null;
+function anxOpen() {
+  anxRun = {tech:'box', t0:performance.now(), lastKey:''};
+  openSheet(`<h3 class="h2">${tL('Estoy ansioso ahora', 'I feel anxious now')}</h3>
+    <p class="muted small">${tL('Respira conmigo 2 minutos. Te ayuda a calmarte.', 'Breathe with me for 2 minutes. It helps you calm down.')}</p>
+    <div class="anx-tech" role="group" aria-label="${tL('Técnica de respiración', 'Breathing technique')}">${ANX_TECH.map(x => `<button class="chip-btn" data-act="anx-tech" data-k="${x.k}" aria-pressed="${x.k === 'box'}">${tL(x.n[0], x.n[1])}</button>`).join('')}</div>
+    <div class="anx-stage"><div class="anx-circle" id="anx-circle" aria-hidden="true"></div>
+      <p class="anx-phase" id="anx-phase" aria-live="polite">${tL('Inhala', 'Breathe in')}</p>
+      <p class="anx-count" id="anx-count" role="timer">${mmss(ANX_SECS)}</p></div>
+    <button class="btn ghost full" data-act="anx-stop">${tL('Terminar', 'End')}</button>
+    <p class="anx-safe">${tL('Esto no sustituye atención profesional. Si sientes que estás en riesgo, busca ayuda ahora.', 'This doesn’t replace professional care. If you feel you’re at risk, get help now.')} ${tL('En México, Línea de la Vida:', 'In Mexico, Línea de la Vida:')} <b>800 911 2000</b>.</p>`, 'tall');
+  clearInterval(breathI); anxTick(); breathI = setInterval(anxTick, 100);
+}
+function anxPhaseAt(pat, t) {
+  const cyc = pat.reduce((a, p) => a + p[1], 0) || 1, n = Math.floor(t / cyc);
+  let u = t - n * cyc, idx = 0;
+  for (let i = 0; i < pat.length; i++) { if (u < pat[i][1]) { idx = i; break; } u -= pat[i][1]; }
+  return {k:pat[idx][0], to:pat[idx][2], idx, key:n + ':' + idx};
+}
+function anxTick() {
+  const r = anxRun; if (!r) { clearInterval(breathI); return; }
+  const c = $('#anx-circle'), ph = $('#anx-phase'), ct = $('#anx-count');
+  if (!ph && !ct) { clearInterval(breathI); return; }
+  const e = (performance.now() - r.t0) / 1000;
+  if (ct) ct.textContent = mmss(Math.max(0, ANX_SECS - e));
+  const t = ANX_TECH.find(x => x.k === r.tech) || ANX_TECH[0];
+  const p = anxPhaseAt(t.pat, e);
+  if (p.key !== r.lastKey) {
+    r.lastKey = p.key;
+    if (ph) ph.textContent = tL(MED_WORD[p.k][0], MED_WORD[p.k][1]);
+    if (c && !RM) { c.style.transitionDuration = t.pat[p.idx][1] + 's'; c.style.transform = `scale(${p.to})`; }
+  }
+  if (e >= ANX_SECS) anxDone();
+}
+function anxDone() {
+  clearInterval(breathI); anxRun = null;
+  const ph = $('#anx-phase'), ct = $('#anx-count');
+  if (ph) ph.textContent = tL('Muy bien', 'Well done');
+  if (ct) { ct.removeAttribute('role'); ct.textContent = tL('Gracias por tomarte este momento. Respira tranquilo.', 'Thanks for taking this moment. Breathe easy.'); }
+  const b = $('#sheet-body [data-act="anx-stop"]');
+  if (b) { b.setAttribute('data-act', 'sheet-close'); b.className = 'btn full'; b.textContent = tL('Cerrar', 'Close'); }
+  toast(tL('Muy bien. Nota cómo estás ahora.', 'Well done. Notice how you feel now.'));
+}
+function anxStop() {
+  clearInterval(breathI); anxRun = null;
+  toast(tL('Gracias por darte estos minutos.', 'Thanks for giving yourself these minutes.'));
+}
 
 /* ---------- Nubi (IA) ---------- */
 let sample = null, aiState = 'checking', aiVia = '', chatCtl = null, chatBusy = false;
@@ -2813,6 +2884,9 @@ const A = {
   'edit-checkin': () => { editing = true; draft = {...S.check}; rerender(); },
   'breathe': () => openBreath(),
   'breath-stop': () => closeSheet(),
+  'anx-open': () => anxOpen(),
+  'anx-tech': t => { if (!anxRun) return; anxRun.tech = t.dataset.k; anxRun.lastKey = ''; document.querySelectorAll('#sheet-body [data-act="anx-tech"]').forEach(b => b.setAttribute('aria-pressed', String(b === t))); SFX.tap(); anxTick(); },
+  'anx-stop': () => { anxStop(); closeSheet(); },
   'chat-starter': t => sendChat(t.dataset.text),
   'chat-prefill': t => toChat(t.dataset.text),
   'meal-eat': t => {
