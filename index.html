@@ -289,6 +289,12 @@ p{margin:0}
 .anx-safe{font-size:12.5px;color:var(--muted);line-height:1.45;margin:2px 0 0}
 .anx-safe b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.anx-circle{transform:scale(.85);transition:none}}
+.anx-modes{display:flex;flex-wrap:wrap;gap:8px}
+.anx-modes .chip-btn[aria-pressed="true"]{background:var(--mental);color:var(--mental-ink);border-color:var(--mental)}
+.anx-notice{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0}
+.anx-listen{font-size:12.5px;font-weight:700;color:var(--muted);margin:0;min-height:18px}
+.anx-press{width:100%;min-height:120px;border-radius:18px;border:1px solid color-mix(in srgb,var(--mental) 45%,var(--line));background:linear-gradient(135deg,var(--mental-soft),transparent);color:var(--ink);font:700 17px var(--f-display);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.anx-press:active{background:var(--mental);color:var(--mental-ink)}
 
 /* nutrición */
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -2401,7 +2407,7 @@ function openBreath() {
   breathT = setTimeout(() => phase(true), 800);
   breathI = setInterval(() => { const t = $('#bt'); if (t) t.textContent = Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) + ' s'; }, 250);
 }
-function stopBreath() { clearTimeout(breathT); clearInterval(breathI); }
+function stopBreath() { clearTimeout(breathT); clearInterval(breathI); anxMicStop(); }
 
 /* ---------- "Estoy ansioso ahora": respiración guiada de 2 minutos (hoja reutilizando openSheet) ---------- */
 const ANX_SECS = 120;
@@ -2411,17 +2417,29 @@ const ANX_TECH = [
   {k:'478', n:['4-7-8', '4-7-8'], pat:[['in',4,1],['hold',7,1],['out',8,.55]]},
   {k:'sigh', n:['Suspiro fisiológico', 'Physiological sigh'], pat:[['in',2,.8],['in',1,1],['out',6,.55]]},
 ];
-let anxRun = null;
+const ANX_MODES = [['guide', 'Guiado', 'Guided'], ['listen', 'Escuchar mi respiración', 'Listen to my breathing'], ['hold', 'Mantener presionado', 'Press and hold']];
+let anxRun = null, anxMic = null;
+const anxTech = k => ANX_TECH.find(x => x.k === k) || ANX_TECH[0];
 function anxOpen() {
-  anxRun = {tech:'box', t0:performance.now(), lastKey:''};
+  anxRun = {mode:'guide', tech:'box', t0:performance.now(), lastKey:'', lphase:null, held:false};
   openSheet(`<h3 class="h2">${tL('Estoy ansioso ahora', 'I feel anxious now')}</h3>
     <p class="muted small">${tL('Respira conmigo 2 minutos. Te ayuda a calmarte.', 'Breathe with me for 2 minutes. It helps you calm down.')}</p>
-    <div class="anx-tech" role="group" aria-label="${tL('Técnica de respiración', 'Breathing technique')}">${ANX_TECH.map(x => `<button class="chip-btn" data-act="anx-tech" data-k="${x.k}" aria-pressed="${x.k === 'box'}">${tL(x.n[0], x.n[1])}</button>`).join('')}</div>
+    <div class="anx-modes" role="group" aria-label="${tL('Modo de respiración', 'Breathing mode')}">${ANX_MODES.map(([m, es, en]) => `<button class="chip-btn" data-act="anx-mode" data-m="${m}" aria-pressed="${m === 'guide'}">${tL(es, en)}</button>`).join('')}</div>
+    <p class="anx-notice" id="anx-notice" hidden>${tL('Solo escucho el nivel de sonido de tu respiración. No se graba ni se envía nada.', 'I only listen to the sound level of your breathing. Nothing is recorded or sent.')}</p>
+    <div class="anx-tech" id="anx-tech-row" role="group" aria-label="${tL('Técnica de respiración', 'Breathing technique')}">${ANX_TECH.map(x => `<button class="chip-btn" data-act="anx-tech" data-k="${x.k}" aria-pressed="${x.k === 'box'}">${tL(x.n[0], x.n[1])}</button>`).join('')}</div>
     <div class="anx-stage"><div class="anx-circle" id="anx-circle" aria-hidden="true"></div>
       <p class="anx-phase" id="anx-phase" aria-live="polite">${tL('Inhala', 'Breathe in')}</p>
-      <p class="anx-count" id="anx-count" role="timer">${mmss(ANX_SECS)}</p></div>
+      <p class="anx-count" id="anx-count" role="timer">${mmss(ANX_SECS)}</p>
+      <p class="anx-listen" id="anx-listen" role="status" aria-live="polite" hidden></p>
+      <button class="anx-press" id="anx-press" hidden aria-label="${tL('Mantén presionado para inhalar, suelta para exhalar', 'Press and hold to breathe in, release to breathe out')}">${tL('Mantén presionado', 'Press and hold')}</button></div>
     <button class="btn ghost full" data-act="anx-stop">${tL('Terminar', 'End')}</button>
     <p class="anx-safe">${tL('Esto no sustituye atención profesional. Si sientes que estás en riesgo, busca ayuda ahora.', 'This doesn’t replace professional care. If you feel you’re at risk, get help now.')} ${tL('En México, Línea de la Vida:', 'In Mexico, Línea de la Vida:')} <b>800 911 2000</b>.</p>`, 'tall');
+  const pb = $('#anx-press');
+  if (pb) {
+    pb.addEventListener('pointerdown', e => { try { pb.setPointerCapture(e.pointerId); } catch (err) {} anxHold(true); });
+    pb.addEventListener('pointerup', () => anxHold(false));
+    pb.addEventListener('pointercancel', () => anxHold(false));
+  }
   clearInterval(breathI); anxTick(); breathI = setInterval(anxTick, 100);
 }
 function anxPhaseAt(pat, t) {
@@ -2430,32 +2448,122 @@ function anxPhaseAt(pat, t) {
   for (let i = 0; i < pat.length; i++) { if (u < pat[i][1]) { idx = i; break; } u -= pat[i][1]; }
   return {k:pat[idx][0], to:pat[idx][2], idx, key:n + ':' + idx};
 }
+function anxSetPhase(k, secs, to) {
+  const ph = $('#anx-phase'); if (ph) ph.textContent = tL(MED_WORD[k][0], MED_WORD[k][1]);
+  const c = $('#anx-circle'); if (c && !RM) { c.style.transitionDuration = secs + 's'; c.style.transform = `scale(${to})`; }
+}
+function anxGuideTick(e) {
+  const r = anxRun, t = anxTech(r.tech), p = anxPhaseAt(t.pat, e);
+  if (p.key !== r.lastKey) { r.lastKey = p.key; anxSetPhase(p.k, t.pat[p.idx][1], p.to); }
+}
+/* ¿el micrófono oyó algo en los últimos 400 ms? (solo tras calibrar) */
+function anxHeard() { return !!anxMic && !anxMic.calib && (performance.now() - anxMic.lastHeardAt) < 400; }
+function anxApplyL(idx, startE) {
+  const r = anxRun, pat = anxTech(r.tech).pat, ph = pat[idx];
+  r.lphase = {idx, start:startE}; anxSetPhase(ph[0], ph[1], ph[2]);
+}
+function anxListenTick(e) {
+  const r = anxRun, pat = anxTech(r.tech).pat;
+  if (!r.lphase) anxApplyL(0, e);
+  else {
+    const ph = pat[r.lphase.idx], base = ph[1], adapt = ph[0] === 'in' || ph[0] === 'out', el = e - r.lphase.start;
+    let end = false;
+    if (adapt) { if (el >= base * 2) end = true; else if (el >= base && !anxHeard()) end = true; }
+    else if (el >= base) end = true;
+    if (end) anxApplyL((r.lphase.idx + 1) % pat.length, e);
+  }
+  const li = $('#anx-listen');
+  if (li) li.textContent = !anxMic ? tL('Activando el micrófono…', 'Turning on the microphone…') : anxMic.calib ? tL('Calibrando… mantente en silencio', 'Calibrating… stay quiet') : anxHeard() ? tL('Te escucho', 'I hear you') : tL('No te escucho bien', "I can't hear you well");
+}
+function anxMeasure() {
+  const m = anxMic; if (!m || !m.analyser) return;
+  try {
+    m.analyser.getByteTimeDomainData(m.data);
+    let sum = 0; for (let i = 0; i < m.data.length; i++) { const v = (m.data[i] - 128) / 128; sum += v * v; }
+    const rms = Math.sqrt(sum / m.data.length); m.level = rms;
+    if (m.calib) {
+      m.calSum += rms; m.calN++;
+      if (performance.now() - m.calibT0 >= 3000) { m.calib = false; m.noise = m.calSum / Math.max(1, m.calN); m.threshold = Math.max(0.06, m.noise * 2.5); if (m.noise > 0.12) anxFallback('noisy'); }
+    } else if (rms > m.threshold) m.lastHeardAt = performance.now();
+  } catch (e) {}
+}
 function anxTick() {
   const r = anxRun; if (!r) { clearInterval(breathI); return; }
-  const c = $('#anx-circle'), ph = $('#anx-phase'), ct = $('#anx-count');
+  const ph = $('#anx-phase'), ct = $('#anx-count');
   if (!ph && !ct) { clearInterval(breathI); return; }
   const e = (performance.now() - r.t0) / 1000;
   if (ct) ct.textContent = mmss(Math.max(0, ANX_SECS - e));
-  const t = ANX_TECH.find(x => x.k === r.tech) || ANX_TECH[0];
-  const p = anxPhaseAt(t.pat, e);
-  if (p.key !== r.lastKey) {
-    r.lastKey = p.key;
-    if (ph) ph.textContent = tL(MED_WORD[p.k][0], MED_WORD[p.k][1]);
-    if (c && !RM) { c.style.transitionDuration = t.pat[p.idx][1] + 's'; c.style.transform = `scale(${p.to})`; }
-  }
+  if (r.mode === 'listen') { if (anxMic) anxMeasure(); if (r.mode === 'listen') anxListenTick(e); }
+  else if (r.mode === 'guide') anxGuideTick(e);
   if (e >= ANX_SECS) anxDone();
 }
+/* modo "mantener presionado": presionar = inhalar (crece), soltar = exhalar (se encoge) */
+function anxHold(down) {
+  const r = anxRun; if (!r || r.mode !== 'hold' || down === r.held) return;
+  r.held = down; anxSetPhase(down ? 'in' : 'out', 4, down ? 1 : .55); buzz(down ? 12 : 8);
+}
+function anxSetMode(m) {
+  const r = anxRun; if (!r || r.mode === m) return;
+  r.mode = m; r.lastKey = ''; r.lphase = null; r.held = false;
+  const c = $('#anx-circle'); if (c) { c.style.transitionDuration = '0s'; c.style.transform = 'scale(.55)'; }
+  document.querySelectorAll('#sheet-body [data-act="anx-mode"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  const notice = $('#anx-notice'), listen = $('#anx-listen'), press = $('#anx-press'), tech = $('#anx-tech-row');
+  if (notice) notice.hidden = m !== 'listen';
+  if (listen) listen.hidden = m !== 'listen';
+  if (press) press.hidden = m !== 'hold';
+  if (tech) tech.hidden = m === 'hold';
+  const ph = $('#anx-phase'); if (ph) ph.textContent = m === 'hold' ? tL('Mantén presionado', 'Press and hold') : tL('Inhala', 'Breathe in');
+  if (m === 'listen') anxMicStart(); else anxMicStop();
+  SFX.tap(); anxTick();
+}
+/* micrófono: solo audio, solo en modo "Escuchar"; el audio se analiza en el dispositivo y nunca se graba ni se envía */
+async function anxMicStart() {
+  anxMicStop();
+  if (!anxRun || anxRun.mode !== 'listen') return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { anxFallback('no-mic'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { anxFallback('denied'); return; }
+  if (!anxRun || anxRun.mode !== 'listen') { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC(), src = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048; src.connect(analyser);
+    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
+    anxMic = {stream, ctx, analyser, data:new Uint8Array(analyser.fftSize), calib:true, calibT0:performance.now(), calSum:0, calN:0, noise:0, threshold:0.06, lastHeardAt:0};
+    const li = $('#anx-listen'); if (li) li.textContent = tL('Calibrando… mantente en silencio', 'Calibrating… stay quiet');
+  } catch (e) { try { stream.getTracks().forEach(t => t.stop()); } catch (err) {} anxFallback('audio'); }
+}
+function anxMicStop() {
+  const m = anxMic; if (!m) return; anxMic = null;
+  try { m.stream && m.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { m.ctx && m.ctx.close(); } catch (e) {}
+}
+function anxFallback(why) {
+  anxMicStop();
+  if (!anxRun) return;
+  anxRun.mode = 'guide'; anxRun.lastKey = ''; anxRun.lphase = null; anxRun.held = false;
+  document.querySelectorAll('#sheet-body [data-act="anx-mode"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === 'guide')));
+  const notice = $('#anx-notice'), listen = $('#anx-listen'), press = $('#anx-press'), tech = $('#anx-tech-row');
+  if (notice) notice.hidden = true;
+  if (listen) listen.hidden = true;
+  if (press) press.hidden = true;
+  if (tech) tech.hidden = false;
+  toast(why === 'noisy' ? tL('Hay mucho ruido para escucharte. Seguimos en modo guiado.', 'Too much noise to hear you. Continuing in guided mode.') : tL('No pude usar el micrófono. Seguimos en modo guiado.', "I couldn't use the microphone. Continuing in guided mode."));
+}
 function anxDone() {
-  clearInterval(breathI); anxRun = null;
-  const ph = $('#anx-phase'), ct = $('#anx-count');
+  clearInterval(breathI); anxMicStop();
+  const ph = $('#anx-phase'), ct = $('#anx-count'), press = $('#anx-press'), listen = $('#anx-listen');
+  if (press) press.hidden = true;
+  if (listen) listen.hidden = true;
   if (ph) ph.textContent = tL('Muy bien', 'Well done');
   if (ct) { ct.removeAttribute('role'); ct.textContent = tL('Gracias por tomarte este momento. Respira tranquilo.', 'Thanks for taking this moment. Breathe easy.'); }
   const b = $('#sheet-body [data-act="anx-stop"]');
   if (b) { b.setAttribute('data-act', 'sheet-close'); b.className = 'btn full'; b.textContent = tL('Cerrar', 'Close'); }
+  anxRun = null;
   toast(tL('Muy bien. Nota cómo estás ahora.', 'Well done. Notice how you feel now.'));
 }
 function anxStop() {
-  clearInterval(breathI); anxRun = null;
+  clearInterval(breathI); anxMicStop(); anxRun = null;
   toast(tL('Gracias por darte estos minutos.', 'Thanks for giving yourself these minutes.'));
 }
 
@@ -2885,7 +2993,8 @@ const A = {
   'breathe': () => openBreath(),
   'breath-stop': () => closeSheet(),
   'anx-open': () => anxOpen(),
-  'anx-tech': t => { if (!anxRun) return; anxRun.tech = t.dataset.k; anxRun.lastKey = ''; document.querySelectorAll('#sheet-body [data-act="anx-tech"]').forEach(b => b.setAttribute('aria-pressed', String(b === t))); SFX.tap(); anxTick(); },
+  'anx-mode': t => anxSetMode(t.dataset.m),
+  'anx-tech': t => { if (!anxRun) return; anxRun.tech = t.dataset.k; anxRun.lastKey = ''; anxRun.lphase = null; document.querySelectorAll('#sheet-body [data-act="anx-tech"]').forEach(b => b.setAttribute('aria-pressed', String(b === t))); SFX.tap(); anxTick(); },
   'anx-stop': () => { anxStop(); closeSheet(); },
   'chat-starter': t => sendChat(t.dataset.text),
   'chat-prefill': t => toChat(t.dataset.text),
