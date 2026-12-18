@@ -1126,6 +1126,22 @@ details[open] > summary .enfoque-chev{transform:rotate(90deg)}
 .btn.small,.link,.chip,.chip-btn,.pp,.mood,.eat,.swap,.badge,.chest-row,.chest-btn-big,.scan-open,.hit,.dev .hrb,.pick-row,.lang-opt,.item,.qa,.row-btn,.notif-top button,.tpill,.xp,.tab,.seg button,.sema-chip,.auth-check,.med-hero,.pomo-task{min-height:44px}
 /* Campos de formulario tocables: alto minimo de 44px. */
 .task-form input,.kg input,.field input,.field select,.field textarea,.chat-form input,.coach-form input,.dev-search input,.range input,.vol-row input,.name-in{min-height:44px}
+/* ---- UX paso 2: los controles de esta revision miden 44x44 reales (alto y ancho de toque) ----
+   Si el boton es transparente, crecer su caja no cambia nada visible (.pbtn, .more). Si hay una forma
+   visible pequena, la forma se dibuja centrada dentro de una caja de 44x44: el diseno se ve igual pero
+   el area de toque real cumple 44px (.p3-play, .switch). */
+.pbtn,.more,.ex .icon-btn{width:44px;height:44px}
+.set{width:44px;height:44px}
+/* "Jugar con Nubi": caja 44x44 con la placa visible de 32x32 centrada (misma posicion en pantalla) */
+.p3-play{left:-6px;bottom:16px;width:44px;height:44px;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none}
+.p3-play::before{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;border-radius:11px;border:1px solid rgba(57,225,255,.45);background:rgba(5,7,32,.78);transform:translate(-50%,-50%);box-shadow:0 0 12px rgba(57,225,255,.3);animation:p3pulse 2.4s ease-in-out infinite;z-index:-1}
+/* Interruptores (Perfil > Avisos): caja 46x44 con la pildora visible de 46x28 centrada */
+.switch{height:44px;background:transparent}
+.switch::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:46px;height:28px;border-radius:99px;background:var(--line);transition:background .2s}
+.switch span{top:calc(50% - 11px)}
+.switch[aria-checked="true"]{background:transparent}
+.switch[aria-checked="true"]::before{background:var(--brand)}
+
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
