@@ -1743,15 +1743,18 @@ function checkDay() {
   S.dayDone = true; addXP(50); unlock('dia'); save();
   setTimeout(() => celebrate('day'), 500);
 }
-function habitSheet(id) {
+let hSheetMode = 'miss';   // 'opts' = botón "Opciones de <hábito>"; 'miss' = flujo "no pude" (deslizar a la izquierda)
+function habitSheet(id, mode) {
   const h = S.habits.find(x => x.id === id); if (!h) return;
+  if (mode === 'opts' || mode === 'miss') hSheetMode = mode;
+  const opts = hSheetMode === 'opts';
   openSheet(`<h3 class="h2">${esc(h.name)}</h3>
     <div class="field" style="margin:10px 0 16px"><label>${tL('Prioridad', 'Priority')}</label>${prioPicker('hs-prio', pK(h.p), 'habit-prio', `data-id="${id}"`)}</div>
-    <p class="muted">¿No pudiste hacerlo hoy? Dinos por qué. Con eso ajustamos tu plan, sin culpas.</p>
-    <div class="reason-grid">${Object.entries(REASONS).map(([k, r]) => `<button class="reason-btn" data-act="habit-miss" data-id="${id}" data-reason="${k}">${r}</button>`).join('')}</div>
+    ${opts ? '' : `<p class="muted">¿No pudiste hacerlo hoy? Dinos por qué. Con eso ajustamos tu plan, sin culpas.</p>
+    <div class="reason-grid">${Object.entries(REASONS).map(([k, r]) => `<button class="reason-btn" data-act="habit-miss" data-id="${id}" data-reason="${k}">${r}</button>`).join('')}</div>`}
     ${validHabitTime(h.time) ? `<button class="btn ghost full" style="margin-top:14px;min-height:44px" data-act="habit-cal" data-id="${id}">${ic('cal', 18)} ${tL('Agregar al calendario', 'Add to calendar')}</button>
     <p class="muted small" style="margin:6px 0 0">${tL('El aviso lo da tu calendario, aunque la app esté cerrada.', 'Your calendar gives the reminder, even when the app is closed.')}</p>` : ''}
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px"><button class="link" data-act="sheet-close">Cancelar</button><button class="link danger" data-act="habit-delete" data-id="${id}">Eliminar hábito</button></div>`);
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px${opts ? ';margin-top:6px;border-top:1px solid var(--line)' : ''}"><button class="link" data-act="sheet-close">Cancelar</button><button class="link danger" data-act="habit-delete" data-id="${id}">Eliminar hábito</button></div>`);
 }
 function missHabit(id, reason) {
   const h = S.habits.find(x => x.id === id); if (!h) return;
@@ -2159,7 +2162,7 @@ function swipeEnd() {
   h.classList.remove('dragging', 'armed'); h.style.transform = ''; delete h.dataset.swipe;
   const id = h.dataset.hid, hb = S.habits.find(x => x.id === id);
   if (dx > 70 && hb && hb.state !== 'done') toggleHabit(id, h.querySelector('.check'));
-  else if (dx < -70) habitSheet(id);
+  else if (dx < -70) habitSheet(id, 'miss');
 }
 document.addEventListener('pointerup', swipeEnd); document.addEventListener('pointercancel', swipeEnd);
 document.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
@@ -3067,7 +3070,7 @@ const A = {
   'tour-skip': () => endTour(),
   'top-timer': () => go('inicio'),
   'habit-toggle': t => toggleHabit(t.dataset.id, t),
-  'habit-more': t => habitSheet(t.dataset.id),
+  'habit-more': t => habitSheet(t.dataset.id, 'opts'),
   'habit-cal': t => addHabitToCalendar(t.dataset.id),
   'habits-cal-all': () => addAllHabitsToCalendar(),
   'habit-miss': t => missHabit(t.dataset.id, t.dataset.reason),
@@ -3095,7 +3098,7 @@ const A = {
   'task-del': t => { S.tasks = S.tasks.filter(k => k.id !== t.dataset.id); save(); rerender(); },
   'task-prio': t => { const x = S.tasks.find(k => k.id === t.dataset.id); if (!x) return; x.p = {r:'y', y:'g', g:'r'}[pK(x.p)]; save(); rerender(); toast(tL(`Prioridad: ${prC(x.p)} · ${prL(x.p)}`, `Priority: ${prC(x.p)} · ${prL(x.p)}`)); },
   'prio-pick': t => { const g = t.closest('.prio-pick'); if (!g) return; g.dataset.val = t.dataset.p; g.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-checked', String(b === t))); if (g.id === 'task-prio') newP = t.dataset.p; },
-  'habit-prio': t => { const h = S.habits.find(x => x.id === t.dataset.id); if (!h) return; h.p = pK(t.dataset.p); save(); rerender(); habitSheet(h.id); toast(tL(`Prioridad: ${prC(h.p)} · ${prL(h.p)}`, `Priority: ${prC(h.p)} · ${prL(h.p)}`)); },
+  'habit-prio': t => { const h = S.habits.find(x => x.id === t.dataset.id); if (!h) return; h.p = pK(t.dataset.p); save(); rerender(); habitSheet(h.id, hSheetMode); toast(tL(`Prioridad: ${prC(h.p)} · ${prL(h.p)}`, `Priority: ${prC(h.p)} · ${prL(h.p)}`)); },
   'sema-f': t => { const p = t.dataset.p || null; prioF = p && prioF !== p ? p : null; rerender(); },
   'sema-help': () => semaSheet(),
   'focus-on': t => { const x = (S.tasks || []).find(k => k.id === t.dataset.id && !k.done); if (!x) return; S.pomo.task = x.id; if (S.pomo.mode !== 'focus') setMode('focus'); if (!S.pomo.running) pomoToggle(); else save(); rerender(); goScroll('inicio', '.focus'); },
